@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { EventTiming, HistoryEntry } from '@/types'
-import { historyText, reminderLabel, repeatLabel, timeLabel } from './eventText'
+import { historyText, reminderLabel, repeatLabel, timeLabel, titleOn } from './eventText'
 
 describe('timeLabel', () => {
   const at = (startTime: string, endTime: string) => ({ allDay: false, startTime, endTime, date: '2026-10-21' })
@@ -41,6 +41,7 @@ describe('repeatLabel', () => {
     expect(repeatLabel(timing({ repeat: 'weekly', repeatWeekdays: [5, 1, 3] }))).toBe('Cada semana: lunes, miércoles y viernes')
     expect(repeatLabel(timing({ repeat: 'biweekly', repeatWeekdays: [2] }))).toBe('Cada dos semanas: martes')
     expect(repeatLabel(timing({ repeat: 'monthly' }))).toBe('Cada mes, el día 7')
+    expect(repeatLabel(timing({ repeat: 'yearly', startDate: '2018-03-05' }))).toBe('Cada año, el 5 de marzo')
   })
 
   it('with an end date', () => {
@@ -93,5 +94,18 @@ describe('historyText', () => {
     expect(historyText(entry({ before: { group: 'g1' } }), names)).toBe('dejó de compartirlo con grupo g1')
     expect(historyText(entry({ after: { participant: 'p1' } }), names)).toBe('añadió a persona p1')
     expect(historyText(entry({ before: { participant: 'p1' } }), names)).toBe('quitó a persona p1')
+  })
+})
+
+describe('titleOn', () => {
+  it('a yearly event adds the years it turns, from the second year', () => {
+    const birthday = { repeat: 'yearly' as const, startDate: '2018-03-05' }
+    expect(titleOn('Cumple de Pablo', birthday, '2026-03-05')).toBe('Cumple de Pablo · 8 años')
+    expect(titleOn('Cumple de Pablo', birthday, '2019-03-05')).toBe('Cumple de Pablo · 1 año')
+    expect(titleOn('Cumple de Pablo', birthday, '2018-03-05')).toBe('Cumple de Pablo')
+  })
+
+  it('other events keep their title', () => {
+    expect(titleOn('Pádel', { repeat: 'weekly', startDate: '2018-03-05' }, '2026-03-05')).toBe('Pádel')
   })
 })

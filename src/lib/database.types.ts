@@ -23,7 +23,26 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "calendar_shares": {
+            "calendar_feeds": {
+                  Row: {
+                    "created_at": string,"person_id": string,"token": string
+                  }
+                  Insert: {
+                    "created_at"?: string,"person_id": string,"token": string
+                  }
+                  Update: {
+                    "created_at"?: string,"person_id"?: string,"token"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "calendar_feeds_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: true
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"calendar_shares": {
                   Row: {
                     "calendar_id": string,"group_id": string,"level": string,"shared_at": string,"shared_by": string | null
                   }
@@ -255,13 +274,13 @@ isOneToOne: false
                   ]
                 },"groups": {
                   Row: {
-                    "calendar_enabled": boolean,"created_at": string,"created_by": string | null,"id": string,"invite_code": string,"name": string,"shopping_enabled": boolean,"tasks_enabled": boolean,"timezone": string,"updated_at": string,"updated_by": string | null
+                    "aisle_order": string[] | null,"calendar_enabled": boolean,"created_at": string,"created_by": string | null,"id": string,"invite_code": string,"name": string,"shopping_enabled": boolean,"tasks_enabled": boolean,"timezone": string,"updated_at": string,"updated_by": string | null
                   }
                   Insert: {
-                    "calendar_enabled"?: boolean,"created_at"?: string,"created_by"?: string | null,"id"?: string,"invite_code"?: string,"name": string,"shopping_enabled"?: boolean,"tasks_enabled"?: boolean,"timezone"?: string,"updated_at"?: string,"updated_by"?: string | null
+                    "aisle_order"?: string[] | null,"calendar_enabled"?: boolean,"created_at"?: string,"created_by"?: string | null,"id"?: string,"invite_code"?: string,"name": string,"shopping_enabled"?: boolean,"tasks_enabled"?: boolean,"timezone"?: string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "calendar_enabled"?: boolean,"created_at"?: string,"created_by"?: string | null,"id"?: string,"invite_code"?: string,"name"?: string,"shopping_enabled"?: boolean,"tasks_enabled"?: boolean,"timezone"?: string,"updated_at"?: string,"updated_by"?: string | null
+                    "aisle_order"?: string[] | null,"calendar_enabled"?: boolean,"created_at"?: string,"created_by"?: string | null,"id"?: string,"invite_code"?: string,"name"?: string,"shopping_enabled"?: boolean,"tasks_enabled"?: boolean,"timezone"?: string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -410,13 +429,13 @@ isOneToOne: false
                   ]
                 },"products": {
                   Row: {
-                    "display_name": string,"group_id": string,"id": string,"last_quantity": number,"normalized_name": string,"times_used": number,"updated_at": string
+                    "aisle": string | null,"display_name": string,"group_id": string,"id": string,"last_quantity": number,"normalized_name": string,"times_used": number,"updated_at": string
                   }
                   Insert: {
-                    "display_name": string,"group_id": string,"id"?: string,"last_quantity"?: number,"normalized_name": string,"times_used"?: number,"updated_at"?: string
+                    "aisle"?: string | null,"display_name": string,"group_id": string,"id"?: string,"last_quantity"?: number,"normalized_name": string,"times_used"?: number,"updated_at"?: string
                   }
                   Update: {
-                    "display_name"?: string,"group_id"?: string,"id"?: string,"last_quantity"?: number,"normalized_name"?: string,"times_used"?: number,"updated_at"?: string
+                    "aisle"?: string | null,"display_name"?: string,"group_id"?: string,"id"?: string,"last_quantity"?: number,"normalized_name"?: string,"times_used"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -691,6 +710,9 @@ isOneToOne: false
 "close_trip":
 { Args: { "reason": string,"target_trip_id": string }; Returns: number
                            },
+"create_calendar_feed":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
 "create_calendar_for":
 { Args: { "color": string,"group_id": string,"name": string,"owner_id": string }; Returns: string
                            },
@@ -710,6 +732,9 @@ isOneToOne: false
                            },
 "delete_calendar":
 { Args: { "calendar_id": string }; Returns: string
+                           },
+"delete_calendar_feed":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "delete_event":
 { Args: { "event_id": string }; Returns: string
@@ -751,6 +776,9 @@ isOneToOne: false
                            },
 "event_when":
 { Args: { "all_day": boolean,"d": string,"t": string,"today": string }; Returns: string
+                           },
+"feed_calendar":
+{ Args: { "feed_token": string }; Returns: Json
                            },
 "finish_trip":
 { Args: { "trip_id": string }; Returns: number
@@ -892,11 +920,17 @@ isOneToOne: false
 "save_push_subscription":
 { Args: { "auth": string,"endpoint": string,"p256dh": string }; Returns: undefined
                            },
+"set_aisle_order":
+{ Args: { "aisles"?: string[],"gid": string }; Returns: undefined
+                           },
 "set_breathing_reminder":
 { Args: { "at": string }; Returns: undefined
                            },
 "set_member_role":
 { Args: { "member_id": string,"new_role": string }; Returns: undefined
+                           },
+"set_product_aisle":
+{ Args: { "gid": string,"new_aisle"?: string,"product_name": string }; Returns: undefined
                            },
 "set_task_done":
 { Args: { "done": boolean,"task_id": string }; Returns: undefined

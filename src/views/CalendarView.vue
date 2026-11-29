@@ -8,12 +8,14 @@ import GroupSwitcher from '@/components/GroupSwitcher.vue'
 import { useSwipe } from '@/composables/swipe'
 import { useCalendarStore } from '@/stores/calendar'
 import { useGroupStore } from '@/stores/group'
+import { useTasksStore } from '@/stores/tasks'
 import { addDays, isIsoDate, longDay, relativeDay, today } from '@/utils/days'
 
-// "Hoy": what the group has on one day, as a time scale like each day of Semana. ?dia=YYYY-MM-DD moves to another day.
+// "Hoy": what the group has on one day (events and tasks), as a time scale like each day of Semana. ?dia=YYYY-MM-DD moves to another day.
 
 const groupStore = useGroupStore()
 const calendar = useCalendarStore()
+const tasksStore = useTasksStore()
 const route = useRoute()
 const router = useRouter()
 
@@ -36,6 +38,17 @@ watch(
   ([id, shown]) => calendar.ensureLoaded(id, shown).catch(() => {}),
   { immediate: true },
 )
+
+// The day's tasks too, when the group uses them; if they don't load, the calendar still shows.
+watch(
+  () => groupStore.group.tasksEnabled && groupStore.group.id,
+  (id) => id && tasksStore.ensureLoaded(id).catch(() => {}),
+  { immediate: true },
+)
+const dayTasks = computed(() =>
+  groupStore.group.tasksEnabled && tasksStore.status === 'ready' ? tasksStore.tasksOn(day.value) : { pending: [], done: [] },
+)
+const hasTasks = computed(() => dayTasks.value.pending.length + dayTasks.value.done.length > 0)
 
 const memberPeople = computed(() => new Set(groupStore.activeMembers.map((m) => m.personId)))
 
@@ -89,8 +102,8 @@ function ownerName(id: string): string {
     </div>
 
     <div v-else ref="swipeArea" class="appear">
-      <p v-if="!items.length" class="state muted">Nadie tiene nada este día.</p>
-      <DaySheet v-else class="day-sheet" :day="day" :items="timed" :reminders="reminders" :owner-name="ownerName" />
+      <p v-if="!items.length && !hasTasks" class="state muted">Nadie tiene nada este día.</p>
+      <DaySheet v-else class="day-sheet" :day="day" :items="timed" :reminders="reminders" :tasks="dayTasks" :owner-name="ownerName" />
     </div>
 
     <div class="dock">

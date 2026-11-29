@@ -8,6 +8,9 @@ import GroupSwitcher from '@/components/GroupSwitcher.vue'
 import { useSwipe } from '@/composables/swipe'
 import { useCalendarStore } from '@/stores/calendar'
 import { useGroupStore } from '@/stores/group'
+import { useTasksStore } from '@/stores/tasks'
+import type { DayTasks } from '@/lib/tasks'
+import type { IsoDate, Task } from '@/types'
 import { folderPaint } from '@/utils/colors'
 import { addDays, isIsoDate, longDay, shortDay, startOfWeek, today } from '@/utils/days'
 
@@ -17,6 +20,7 @@ import { addDays, isIsoDate, longDay, shortDay, startOfWeek, today } from '@/uti
 
 const groupStore = useGroupStore()
 const calendar = useCalendarStore()
+const tasksStore = useTasksStore()
 const route = useRoute()
 const router = useRouter()
 
@@ -64,6 +68,11 @@ watch(
   { immediate: true },
 )
 watch(weekStart, (start) => calendar.ensureLoaded(groupStore.group.id, start, addDays(start, 6)).catch(() => {}))
+watch(
+  () => groupStore.group.tasksEnabled && groupStore.group.id,
+  (id) => id && tasksStore.ensureLoaded(id).catch(() => {}),
+  { immediate: true },
+)
 
 function toggle(set: Set<string>, id: string): Set<string> {
   const next = new Set(set)
@@ -98,10 +107,26 @@ function shows(o: ReturnType<typeof calendar.occurrencesOn>[number]): boolean {
   return true
 }
 
+/**
+ * A task goes with the people filter by who it is for (one for nobody, only without that filter);
+ * tasks have no folder, so the folder filter leaves them out.
+ */
+function showsTask(task: Task): boolean {
+  if (activeFolders.value.size) return false
+  return !people.value.size || task.assignees.some((id) => people.value.has(id))
+}
+
+function tasksOn(day: IsoDate): DayTasks {
+  if (!groupStore.group.tasksEnabled || tasksStore.status !== 'ready') return { pending: [], done: [] }
+  const all = tasksStore.tasksOn(day)
+  return { pending: all.pending.filter(showsTask), done: all.done.filter(showsTask) }
+}
+
 const week = computed(() =>
   days.value.map((day) => {
     const items = calendar.occurrencesOn(day).filter(shows)
-    return { day, items }
+    const tasks = tasksOn(day)
+    return { day, items, tasks, empty: !items.length && !tasks.pending.length && !tasks.done.length }
   }),
 )
 
@@ -180,8 +205,8 @@ function ownerName(id: string): string {
         <h2 class="day-head" :class="{ today: d.day === today() }">
           <RouterLink :to="{ name: 'calendar', query: { dia: d.day } }">{{ longDay(d.day) }}</RouterLink>
         </h2>
-        <p v-if="!d.items.length" class="nothing muted">Nada</p>
-        <DaySheet v-else :day="d.day" :items="d.items" :owner-name="ownerName" />
+        <p v-if="d.empty" class="nothing muted">Nada</p>
+        <DaySheet v-else :day="d.day" :items="d.items" :tasks="d.tasks" :owner-name="ownerName" />
       </section>
     </div>
 

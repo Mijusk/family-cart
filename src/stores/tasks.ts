@@ -4,7 +4,7 @@ import type { RealtimeChannel, RealtimeSystemPayload } from '@supabase/supabase-
 import { supabase } from '@/lib/supabase'
 import { toPerson, toTask, toTaskList, toTaskListShare } from '@/lib/mappers'
 import type { Database } from '@/lib/database.types'
-import { byPosition, DONE_VISIBLE_DAYS, positionBetween } from '@/lib/tasks'
+import { byPosition, DONE_VISIBLE_DAYS, positionBetween, tasksForDay, type DayTasks } from '@/lib/tasks'
 import type { IsoDate, Person, Task, TaskList, TaskListShare, TaskTrashItem } from '@/types'
 import { dayIn } from '@/utils/days'
 import { newId } from '@/utils/id'
@@ -131,14 +131,15 @@ export const useTasksStore = defineStore('tasks', () => {
     return groupStore.activeMembers.find((m) => m.personId === id)?.color ?? people.value[id]?.color ?? '#5b6b5f'
   }
 
-  /** For the calendar later: what is due on a day, and what was ticked on it (only recent ticks are loaded). */
-  function tasksOn(day: IsoDate): { due: Task[]; done: Task[] } {
+  /** What Hoy and Semana show of a day: due (overdue too, on today) and ticked that day (only recent ticks are loaded). */
+  function tasksOn(day: IsoDate): DayTasks {
     const visible = new Set(groupLists.value.map((l) => l.id))
-    const inGroup = tasks.value.filter((t) => visible.has(t.listId))
-    return {
-      due: inGroup.filter((t) => !t.doneAt && t.dueDate === day).sort(byPosition),
-      done: inGroup.filter((t) => t.doneAt && dayOf(t.doneAt) === day),
-    }
+    return tasksForDay(
+      tasks.value.filter((t) => visible.has(t.listId)),
+      day,
+      today(),
+      dayOf,
+    )
   }
 
   // ── Loading ────────────────────────────────────────────────

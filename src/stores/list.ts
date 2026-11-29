@@ -15,6 +15,7 @@ import {
   type TripRow,
 } from '@/lib/mappers'
 import { readSnapshot, saveSnapshot, whenOnline } from '@/lib/offline'
+import { aisleName, guessAisle, isAisleId, type AisleId } from '@/lib/aisles'
 import { deletePhoto, newPhotoPath, showPhotoLocally, uploadPhoto } from '@/lib/photos'
 import type { Item, Product, ShoppingFolder, Trip } from '@/types'
 import { errorText, friendlyError, isNetworkError } from '@/utils/errors'
@@ -417,6 +418,7 @@ export const useListStore = defineStore('list', () => {
         displayName: name,
         lastQuantity: quantity,
         timesUsed: 1,
+        aisle: null,
       })
     }
   }
@@ -641,6 +643,43 @@ export const useListStore = defineStore('list', () => {
     )
   }
 
+  // ── Aisles ─────────────────────────────────────────────────
+
+  /** Where a product goes in Modo compra: where the group put it, or the guess from its name. */
+  function aisleOf(name: string): AisleId {
+    const key = normalizeName(name)
+    const chosen = products.value.find((p) => p.normalizedName === key)?.aisle
+    return isAisleId(chosen) ? chosen : guessAisle(name)
+  }
+
+  /** Puts a product in an aisle for the whole group; null (or the guessed one) goes back to the guess. */
+  function setProductAisle(name: string, aisle: AisleId | null) {
+    const key = normalizeName(name)
+    if (!key) return
+    const chosen = aisle === guessAisle(name) ? null : aisle
+    const product = products.value.find((p) => p.normalizedName === key)
+    if (product) {
+      if (product.aisle === chosen) return
+      product.aisle = chosen
+    } else {
+      if (!chosen) return
+      products.value.push({
+        id: newId(),
+        groupId: groupId.value!,
+        normalizedName: key,
+        displayName: cleanDisplayName(name),
+        lastQuantity: 1,
+        timesUsed: 0,
+        aisle: chosen,
+      })
+    }
+    toast.show(`${cleanDisplayName(name)} irá en «${aisleName(aisle ?? guessAisle(name))}»`)
+    const gid = groupId.value!
+    persist(() =>
+      supabase.rpc('set_product_aisle', chosen ? { gid, product_name: name, new_aisle: chosen } : { gid, product_name: name }),
+    )
+  }
+
   // ── Folder actions ─────────────────────────────────────────
 
   function findFolderByName(name: string, except?: string): ShoppingFolder | undefined {
@@ -834,6 +873,8 @@ export const useListStore = defineStore('list', () => {
     tripById,
     findPendingDuplicate,
     suggest,
+    aisleOf,
+    setProductAisle,
     pendingWrites,
     unreachable,
     dropWrites,

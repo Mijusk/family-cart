@@ -75,6 +75,12 @@ describe('agenda', () => {
     })
   })
 
+  it('a birthday says how many years it turns', () => {
+    const birthday = event({ title: 'Cumple de Pablo', timing: timing({ allDay: true, startTime: null, endTime: null, startDate: '2018-11-03', repeat: 'yearly' }) })
+    const days = agenda([birthday], '2026-11-02', '2026-11-08', name)
+    expect(days[1]!.eventos[0]).toMatchObject({ titulo: 'Cumple de Pablo', repite: 'Cada año, el 3 de noviembre', cumple_anos: 8 })
+  })
+
   it('leaves cancelled days out and shows changed ones with their data, on their new date', () => {
     const changed = {
       ...weekly,

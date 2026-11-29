@@ -34,7 +34,7 @@ http://127.0.0.1:54324.
 | `npm run db:reset` | Borra la base de datos y la recrea desde `supabase/migrations` + `supabase/seed.sql` |
 | `npm run db:types` | Regenera `src/lib/database.types.ts` después de cambiar el esquema |
 | `npm run db:test` | Comprueba los permisos (RLS y funciones) contra los datos de ejemplo; no cambia nada |
-| `npm test` | Tests unitarios (Vitest): repeticiones, fechas, textos, escala de la semana, tareas y stores |
+| `npm test` | Tests unitarios (Vitest): repeticiones, fechas, textos, escala de la semana, tareas, pasillos, el `.ics` y stores |
 | `npm run build` | Type-check (vue-tsc) + build de producción |
 
 GitHub Actions (`.github/workflows/ci.yml`) pasa en cada PR los tests y el build y, con Supabase
@@ -89,8 +89,9 @@ supabase/
   seed.sql          cuentas y grupo de ejemplo para desarrollo
   tests/            comprobaciones de permisos (npm run db:test)
 docs/
-  calendario.md     diseño del calendario; también tareas.md, notificaciones.md, ia.md (conector para chats de IA),
-                    respiracion.md y estiramientos.md
+  calendario.md     diseño del calendario; también tareas.md, compra.md (pasillos), notificaciones.md,
+                    ia.md (conector para chats de IA), respiracion.md, estiramientos.md y pendientes.md
+                    (ideas para más adelante)
 src/
   types.ts          modelo de datos en camelCase
   lib/              cliente de Supabase, cuentas (auth.ts), tipos generados y conversión filas ↔ modelo

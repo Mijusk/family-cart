@@ -4,7 +4,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
 import { namesList, useEditors } from '@/lib/editors'
 import { historyText, reminderLabel, repeatLabel, timeLabel } from '@/lib/eventText'
-import { nearestSeriesDate } from '@/lib/recurrence'
+import { nearestSeriesDate, yearsOn } from '@/lib/recurrence'
 import { goBack } from '@/router/back'
 import { useCalendarStore } from '@/stores/calendar'
 import { useGroupStore } from '@/stores/group'
@@ -202,6 +202,7 @@ async function remove(scope: 'day' | 'series') {
             <AppIcon name="repeat" :size="20" />
             <span>
               {{ repeatLabel(event) }}
+              <template v-if="yearsOn(event, seriesDate)"><br /><span class="muted">Este año cumple {{ yearsOn(event, seriesDate) }}</span></template>
               <template v-if="exception"><br /><span class="muted">Este día está cambiado</span></template>
             </span>
           </li>

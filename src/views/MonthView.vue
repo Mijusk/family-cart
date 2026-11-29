@@ -9,6 +9,7 @@ import { timeLabel } from '@/lib/eventText'
 import { useCalendarStore } from '@/stores/calendar'
 import { useGroupStore } from '@/stores/group'
 import { folderPaint } from '@/utils/colors'
+import type { Occurrence } from '@/types'
 import {
   addDays,
   addMonths,
@@ -67,11 +68,16 @@ watch(
 
 const memberPeople = computed(() => new Set(groupStore.activeMembers.map((m) => m.personId)))
 
+/** Yearly events (birthdays) are once a year: Mes shows them like one-offs. */
+function yearly(o: Occurrence): boolean {
+  return !o.busy && calendar.eventById(o.eventId)?.repeat === 'yearly'
+}
+
 /** What happens once that starts on `day`. */
 function onceOn(day: string) {
   return calendar
     .occurrencesOn(day)
-    .filter((o) => o.date === day && (!o.repeating || o.modified) && !o.reminderOnly)
+    .filter((o) => o.date === day && (!o.repeating || o.modified || yearly(o)) && !o.reminderOnly)
     .filter((o) => calendar.peopleOf(o).some((id) => memberPeople.value.has(id)))
 }
 

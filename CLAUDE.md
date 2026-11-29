@@ -7,7 +7,8 @@ llama **Family-App** (el repo sigue siendo `family-cart`).
 **Antes de tocar nada del calendario, lee `docs/calendario.md`**: diseño completo,
 decisiones tomadas con Luis y plan de PRs (§12). Las tareas, en `docs/tareas.md`; las
 notificaciones (Web Push), en `docs/notificaciones.md`; la sección Respiración, en `docs/respiracion.md`; Estiramientos, en `docs/estiramientos.md`; el conector para chats de IA (MCP + OAuth),
-en `docs/ia.md`.
+en `docs/ia.md`; los pasillos de la compra, en `docs/compra.md`. Ideas para más adelante, en
+`docs/pendientes.md`.
 
 ## Stack
 
@@ -27,12 +28,16 @@ en `docs/ia.md`.
   borra; al borrar una, lo suyo pasa a «General», que es `items.folder_id` null). La de por defecto es la
   última en la que añadí, `members.last_shopping_folder_id`, que ponen el trigger de `items` y `merge_item`.
   Un mismo producto en dos carpetas son dos líneas. La carpeta abierta va en la URL (`?carpeta=`,
-  `src/composables/shoppingFolder.ts`) y el modo compra enseña la misma.
+  `src/composables/shoppingFolder.ts`) y el modo compra enseña la misma. Modo compra va por pasillos
+  (`src/lib/aisles.ts`, `docs/compra.md`): se adivinan del nombre; el grupo los corrige
+  (`products.aisle`, RPC `set_product_aisle`) y ordena (`groups.aisle_order`, RPC `set_aisle_order`).
 - Calendario: `calendars` (carpetas de una persona) → `events` (repetición en columnas
-  simples; `reminder_only` = «Recordatorio», solo su aviso: fuera de Semana, Mes y `busy_events`) + `event_exceptions`, `event_participants`. Se comparte con grupos vía
+  simples, también `yearly` para cumpleaños; `reminder_only` = «Recordatorio», solo su aviso: fuera de Semana, Mes y `busy_events`) + `event_exceptions`, `event_participants`. Se comparte con grupos vía
   `calendar_shares` (`full`/`busy`) y `event_shares`. El modo ocupado se lee solo con la RPC
   `busy_events(gid)`. Borrado suave con `deletion_batch` y RPCs de papelera; `event_history`
-  lo escriben triggers.
+  lo escriben triggers. Enlace `.ics` para el calendario del móvil: `calendar_feeds` (un token por
+  persona) y la Edge Function `calendar-feed`, que lee con `service_role` la RPC `feed_calendar(token)`
+  (`docs/calendario.md` §13).
 - Tareas: `task_lists` (de una persona, como las carpetas) → `tasks` (orden en `position`
   numérica; varias personas en `assignees`; `done_at`/`done_by` solo por la RPC `set_task_done`). Se comparten enteras con
   grupos vía `task_list_shares`; sin grupos es privada. Borrado suave como en el calendario.
@@ -125,7 +130,7 @@ Tareas: "Pendientes" de Marta compartida con el grupo y "Amigos con quien quedar
   Luis que ejecute `db:reset`, `db:test`, `db:types` y `build`. Para probar la interfaz sin
   Docker sirve PostgREST (binario estático) sobre ese Postgres, con un proxy de Vite de
   `/rest/v1` y una sesión con JWT firmado a mano en `localStorage`.
-- La Edge Function `mcp` importa de `src/` las funciones puras (`recurrence`, `eventText`, `mappers`,
+- Las Edge Functions `mcp` y `calendar-feed` importan de `src/` las funciones puras (`recurrence`, `eventText`, `mappers`,
   `types`, `text`, `errors`, `utils/isoDays.ts`): en esos ficheros, **imports relativos con `.ts` y sin
   Vue** (lo vigila `supabase/functions/mcp/imports.test.ts`). Las fechas puras están en `isoDays.ts`;
   `days.ts` las reexporta y añade el «hoy» reactivo. Se despliega con `--use-api` por eso.

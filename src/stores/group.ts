@@ -626,6 +626,18 @@ export const useGroupStore = defineStore('group', () => {
     renameMembership(current.value)
   }
 
+  /** The order the group walks the supermarket in (any member); null = the app's. */
+  async function setAisleOrder(order: string[] | null) {
+    const group = current.value!
+    const before = group.aisleOrder
+    current.value = { ...group, aisleOrder: order }
+    const { error } = await supabase.rpc('set_aisle_order', order ? { gid: group.id, aisles: order } : { gid: group.id })
+    if (error) {
+      if (current.value?.id === group.id) current.value = { ...current.value, aisleOrder: before }
+      throw error
+    }
+  }
+
   // ── Profile ────────────────────────────────────────────────
 
   /** My own name and color, or those of a profile I manage. */
@@ -686,6 +698,7 @@ export const useGroupStore = defineStore('group', () => {
     createClaimCode,
     regenerateInviteCode,
     updateGroup,
+    setAisleOrder,
     updatePerson,
   }
 })

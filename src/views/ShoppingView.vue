@@ -5,12 +5,16 @@ import AppIcon from '@/components/AppIcon.vue'
 import PhotoThumb from '@/components/PhotoThumb.vue'
 import QuantityChip from '@/components/QuantityChip.vue'
 import { ALL_FOLDERS, useFolderView } from '@/composables/shoppingFolder'
+import { aisleName, aisleOrder, byAisle, moveAisle, type AisleId } from '@/lib/aisles'
 import { goBack } from '@/router/back'
+import { useGroupStore } from '@/stores/group'
 import { ITEM_NAME_MAX, useListStore } from '@/stores/list'
 import { useToastStore } from '@/stores/toast'
 import type { Item } from '@/types'
+import { friendlyError } from '@/utils/errors'
 
 const list = useListStore()
+const groupStore = useGroupStore()
 const toast = useToastStore()
 const router = useRouter()
 // The folder open in the list (?carpeta=…): only its things to pick; with «Todas», everything.
@@ -65,6 +69,22 @@ const inView = computed(() =>
   view.value === ALL_FOLDERS ? list.pendingItems : list.pendingItems.filter((i) => i.folderId === view.value),
 )
 const toPick = computed(() => inView.value.filter((i) => !notFoundHere(i)))
+
+// What to pick, aisle by aisle in the order the group walks its supermarket (src/lib/aisles.ts).
+const order = computed(() => aisleOrder(groupStore.group.aisleOrder))
+const aisles = computed(() => byAisle(toPick.value, (i) => list.aisleOf(i.name), order.value))
+/** Without anything placed in an aisle, the headers would only say «Otros». */
+const showAisles = computed(() => aisles.value.some((a) => a.aisle !== 'otros'))
+
+const editingAisles = ref(false)
+
+function moveAisleBy(id: AisleId, step: -1 | 1) {
+  saveAisleOrder(moveAisle(order.value, id, step))
+}
+
+function saveAisleOrder(next: AisleId[] | null) {
+  groupStore.setAisleOrder(next).catch((e) => toast.show(friendlyError(e)))
+}
 const notFound = computed(() => inView.value.filter(notFoundHere))
 /** Shown under the title when the group has folders. */
 const folderLabel = computed(() =>
@@ -141,28 +161,53 @@ function cancel() {
     </form>
 
     <h2 class="section-title">
-      <span>Por coger</span>
-      <span>{{ toPick.length }}</span>
+      <span>Por coger · {{ toPick.length }}</span>
+      <button type="button" class="aisles-btn" :aria-expanded="editingAisles" @click="editingAisles = !editingAisles">
+        {{ editingAisles ? 'Listo' : 'Ordenar pasillos' }}
+      </button>
     </h2>
-    <ul v-if="toPick.length" class="rows">
-      <li v-for="item in toPick" :key="item.id" class="shop-row">
-        <PhotoThumb v-if="item.photoPath" class="shop-thumb" :path="item.photoPath" :alt="item.name" />
-        <button type="button" class="pick" :class="{ 'has-thumb': item.photoPath }" @click="list.toggleInCart(item.id)">
-          <span class="box" aria-hidden="true" />
-          <span class="text">
-            <span class="name">{{ item.name }}</span>
-            <span v-if="item.note" class="note">{{ item.note }}</span>
-            <span v-if="showFolder" class="note">{{ list.folderName(item.folderId) }}</span>
-            <span v-if="item.status === 'not_found'" class="missed">No estaba la última vez</span>
-          </span>
-          <QuantityChip :quantity="item.quantity" />
-        </button>
-        <button type="button" class="missing" @click="list.markNotFound(item.id)">
-          <AppIcon name="notFound" :size="18" />
-          <span>No lo encontré</span>
-        </button>
-      </li>
-    </ul>
+    <div v-if="editingAisles" class="aisle-editor">
+      <p class="muted">Ponlos en el orden en que recorréis el súper: la lista de todos se ordena así.</p>
+      <ol class="rows">
+        <li v-for="(id, index) in order" :key="id" class="aisle-row">
+          <span class="aisle-pos">{{ index + 1 }}</span>
+          <span class="aisle-name">{{ aisleName(id) }}</span>
+          <button type="button" class="icon-btn" :aria-label="`Subir ${aisleName(id)}`" :disabled="index === 0" @click="moveAisleBy(id, -1)">
+            <AppIcon name="chevron" class="up" :size="20" />
+          </button>
+          <button type="button" class="icon-btn" :aria-label="`Bajar ${aisleName(id)}`" :disabled="index === order.length - 1" @click="moveAisleBy(id, 1)">
+            <AppIcon name="chevron" :size="20" />
+          </button>
+        </li>
+      </ol>
+      <p v-if="groupStore.group.aisleOrder" class="aisle-reset">
+        <button type="button" class="link" @click="saveAisleOrder(null)">Volver al orden de la app</button>
+      </p>
+    </div>
+    <template v-if="toPick.length">
+      <template v-for="group in aisles" :key="group.aisle">
+        <h3 v-if="showAisles" class="aisle-title">{{ aisleName(group.aisle) }}</h3>
+        <ul class="rows">
+          <li v-for="item in group.items" :key="item.id" class="shop-row">
+            <PhotoThumb v-if="item.photoPath" class="shop-thumb" :path="item.photoPath" :alt="item.name" />
+            <button type="button" class="pick" :class="{ 'has-thumb': item.photoPath }" @click="list.toggleInCart(item.id)">
+              <span class="box" aria-hidden="true" />
+              <span class="text">
+                <span class="name">{{ item.name }}</span>
+                <span v-if="item.note" class="note">{{ item.note }}</span>
+                <span v-if="showFolder" class="note">{{ list.folderName(item.folderId) }}</span>
+                <span v-if="item.status === 'not_found'" class="missed">No estaba la última vez</span>
+              </span>
+              <QuantityChip :quantity="item.quantity" />
+            </button>
+            <button type="button" class="missing" @click="list.markNotFound(item.id)">
+              <AppIcon name="notFound" :size="18" />
+              <span>No lo encontré</span>
+            </button>
+          </li>
+        </ul>
+      </template>
+    </template>
     <p v-else class="done muted">
       {{ cart.length ? '¡Todo en el carrito! Ya puedes finalizar la compra.' : 'No queda nada por coger.' }}
     </p>
@@ -404,6 +449,76 @@ function cancel() {
   text-decoration: line-through;
   text-decoration-color: color-mix(in srgb, var(--text-2) 60%, transparent);
   font-weight: 500;
+}
+
+/* ── Aisles ── */
+
+.aisles-btn {
+  min-height: 32px;
+  margin: -8px -8px -8px 0;
+  padding: 0 8px;
+  color: var(--primary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.aisle-editor {
+  margin-bottom: 8px;
+}
+
+.aisle-editor > .muted {
+  margin: 0 var(--gutter) 8px;
+  font-size: 0.875rem;
+}
+
+.aisle-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 48px;
+  padding: 0 8px 0 var(--gutter);
+}
+
+.aisle-pos {
+  width: 1.75rem;
+  color: var(--text-2);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.aisle-name {
+  flex: 1;
+  font-weight: 600;
+}
+
+.aisle-row .icon-btn:disabled {
+  opacity: 0.3;
+}
+
+.up {
+  transform: rotate(180deg);
+}
+
+.aisle-reset {
+  text-align: center;
+}
+
+.link {
+  min-height: 40px;
+  padding: 0 12px;
+  color: var(--primary);
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+
+.aisle-title {
+  margin: 0;
+  padding: 14px var(--gutter) 6px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--primary);
 }
 
 .done {

@@ -392,6 +392,10 @@ deno_version = 2
 [functions.mcp]
 verify_jwt = false
 
+# The calendar feed is read by phone calendars with the private token in its link, no JWT.
+[functions.calendar-feed]
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 54327
