@@ -99,9 +99,15 @@ Compra (enlace en su cabecera, misma ruta `/historial`).
 
 Fechas en español, semana de lunes, "hoy" en la zona horaria del grupo.
 
-## 5. Preparado para el calendario (sin construir)
+## 5. Tareas en el calendario (29-nov)
 
-Las tareas con fecha saldrán en Hoy y en su día; las hechas, en el día en que se marcaron
-(`done_at` en la zona del grupo; el store solo carga las hechas de los últimos 30 días, así que
-para días más antiguos habría que pedirlas aparte). El store de tareas expone las tareas por día para que las vistas
-del calendario las lean sin otra consulta.
+Hoy y cada día de Semana enseñan, bajo los eventos de todo el día y encima de la escala de horas,
+las tareas con fecha de las listas del grupo (`DayTaskList.vue`): las pendientes de ese día y, en
+hoy, también las atrasadas («Atrasada · lun 23 nov», en rojo), y las hechas ese día (tachadas, en el
+día en que se marcaron, `done_at` en la zona del grupo). Se marcan con el círculo (con «Deshacer»,
+como en Tareas) y al tocarlas se abre la tarea. Solo si el grupo tiene Tareas activadas.
+
+- Cálculo en `tasksForDay()` (`src/lib/tasks.ts`, con tests); el store lo expone como `tasksOn(día)`.
+- En Semana, el filtro de personas mira a quién está asignada (las de nadie solo salen sin filtro) y
+  el de carpetas las deja fuera (una tarea no tiene carpeta).
+- Las hechas de hace más de 30 días no están cargadas, así que en días más antiguos no salen.

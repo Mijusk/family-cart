@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Task } from '@/types'
-import { byDueDate, byPosition, dueLabel, positionBetween, recentlyDone } from './tasks'
+import { byDueDate, byPosition, dueLabel, positionBetween, recentlyDone, tasksForDay } from './tasks'
 
 function task(change: Partial<Task>): Task {
   return {
@@ -76,5 +76,33 @@ describe('recentlyDone', () => {
     expect(recentlyDone(task({ doneAt: '2026-10-20T10:00:00Z' }), '2026-10-21', dayOf)).toBe(true)
     expect(recentlyDone(task({ doneAt: '2026-09-22T10:00:00Z' }), '2026-10-21', dayOf)).toBe(true)
     expect(recentlyDone(task({ doneAt: '2026-09-21T10:00:00Z' }), '2026-10-21', dayOf)).toBe(false)
+  })
+})
+
+describe('tasksForDay', () => {
+  const today = '2026-10-21'
+  const dayOf = (iso: string) => iso.slice(0, 10)
+  const tasks = [
+    task({ id: 'due', dueDate: '2026-10-21', position: 2 }),
+    task({ id: 'first', dueDate: '2026-10-21', position: 1 }),
+    task({ id: 'late', dueDate: '2026-10-19', position: 5 }),
+    task({ id: 'tomorrow', dueDate: '2026-10-22' }),
+    task({ id: 'undated' }),
+    task({ id: 'doneLate', dueDate: '2026-10-10', doneAt: '2026-10-21T18:00:00Z' }),
+    task({ id: 'doneEarly', doneAt: '2026-10-21T08:00:00Z' }),
+    task({ id: 'doneBefore', dueDate: '2026-10-21', doneAt: '2026-10-20T08:00:00Z' }),
+  ]
+  const ids = (list: Task[]) => list.map((t) => t.id)
+
+  it('today: overdue first, then the ones due today in manual order; ticked today in order', () => {
+    const day = tasksForDay(tasks, today, today, dayOf)
+    expect(ids(day.pending)).toEqual(['late', 'first', 'due'])
+    expect(ids(day.done)).toEqual(['doneEarly', 'doneLate'])
+  })
+
+  it('another day: only what is due that day (still pending on a past day), no other overdue', () => {
+    expect(ids(tasksForDay(tasks, '2026-10-22', today, dayOf).pending)).toEqual(['tomorrow'])
+    expect(ids(tasksForDay(tasks, '2026-10-19', today, dayOf).pending)).toEqual(['late'])
+    expect(ids(tasksForDay(tasks, '2026-10-20', today, dayOf).done)).toEqual(['doneBefore'])
   })
 })

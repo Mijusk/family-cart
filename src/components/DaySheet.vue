@@ -2,20 +2,24 @@
 import { computed, onUnmounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
+import DayTaskList from '@/components/DayTaskList.vue'
 import { timeLabel } from '@/lib/eventText'
+import type { DayTasks } from '@/lib/tasks'
 import { HOUR_PX, timeline } from '@/lib/timeline'
 import type { IsoDate, Occurrence } from '@/types'
 import { folderPaint } from '@/utils/colors'
 import { today } from '@/utils/days'
 
 // One day as a time scale (src/lib/timeline.ts), as Semana and Hoy show it: all-day occurrences
-// as chips on top, then the timed ones as blocks whose height follows the clock.
+// as chips on top, the day's tasks under them, then the timed ones as blocks whose height follows the clock.
 
 const props = defineProps<{
   day: IsoDate
   items: Occurrence[]
   /** «Recordatorio»s: small chips with the bell, after the all-day ones (Hoy only). */
   reminders?: Occurrence[]
+  /** The day's tasks, if the group uses them. */
+  tasks?: DayTasks
   /** Who an occurrence belongs to, as it reads on the block. */
   ownerName: (personId: string) => string
 }>()
@@ -62,6 +66,7 @@ function freeLabel(minutes: number): string {
         </RouterLink>
       </li>
     </ul>
+    <DayTaskList v-if="tasks && (tasks.pending.length || tasks.done.length)" :day="day" :tasks="tasks" />
     <div v-if="scale.height" class="scale" :style="{ height: `${scale.height}px` }">
       <template v-for="h in scale.hours" :key="h.top">
         <span class="hour" :style="{ top: `${h.top}px` }">{{ h.label }}</span>

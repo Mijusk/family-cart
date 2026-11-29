@@ -41,3 +41,20 @@ export function byDueDate(a: Task, b: Task): number {
 export function recentlyDone(task: Task, today: IsoDate, dayOf: (iso: string) => IsoDate): boolean {
   return !!task.doneAt && dayOf(task.doneAt) > addDays(today, -DONE_VISIBLE_DAYS)
 }
+
+/** What a day of the calendar shows of the tasks (docs/tareas.md §5). */
+export interface DayTasks {
+  /** Not done: due that day and, on today, the overdue ones (oldest first). */
+  pending: Task[]
+  /** Ticked that day, in the order they were ticked. */
+  done: Task[]
+}
+
+/** The tasks of a day, from those of the group's lists; `dayOf` turns a moment into the group's day. */
+export function tasksForDay(tasks: Task[], day: IsoDate, today: IsoDate, dayOf: (iso: string) => IsoDate): DayTasks {
+  const pending = tasks
+    .filter((t) => !t.doneAt && t.dueDate && (t.dueDate === day || (day === today && t.dueDate < today)))
+    .sort((a, b) => a.dueDate!.localeCompare(b.dueDate!) || byPosition(a, b))
+  const done = tasks.filter((t) => t.doneAt && dayOf(t.doneAt) === day).sort((a, b) => a.doneAt!.localeCompare(b.doneAt!))
+  return { pending, done }
+}
