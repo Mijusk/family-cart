@@ -211,3 +211,30 @@ describe('the copy on the device', () => {
     expect(list.pendingItems.map((i) => i.name)).toEqual(['Leche'])
   })
 })
+
+describe('aisles', () => {
+  it('guess from the name until the group puts a product somewhere else', async () => {
+    const list = await openList()
+    const { calls } = fake.current
+    list.addItem({ name: 'yogur natural', folderId: null, quantity: 1 })
+    expect(list.aisleOf('Yogur natural')).toBe('lacteos')
+
+    list.setProductAisle('Yogur natural', 'desayuno')
+    expect(list.aisleOf('yogur natural')).toBe('desayuno')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(callsTo(calls, 'set_product_aisle').at(-1)!.steps[0]![1][0]).toEqual({ gid: 'g1', product_name: 'Yogur natural', new_aisle: 'desayuno' })
+
+    // Choosing the guessed aisle is going back to the guess.
+    list.setProductAisle('Yogur natural', 'lacteos')
+    expect(list.aisleOf('yogur natural')).toBe('lacteos')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(callsTo(calls, 'set_product_aisle').at(-1)!.steps[0]![1][0]).toEqual({ gid: 'g1', product_name: 'Yogur natural' })
+  })
+
+  it('a product not bought yet is remembered too', async () => {
+    const list = await openList()
+    list.setProductAisle('Pilas', 'bebe')
+    expect(list.aisleOf('pilas')).toBe('bebe')
+    expect(list.products.find((p) => p.normalizedName === 'pilas')).toMatchObject({ timesUsed: 0, aisle: 'bebe' })
+  })
+})

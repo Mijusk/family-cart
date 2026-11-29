@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { AISLES, type AisleId } from '@/lib/aisles'
 import { useGroupStore } from '@/stores/group'
 import { GENERAL_FOLDER, ITEM_NAME_MAX, ITEM_NOTE_MAX, useListStore } from '@/stores/list'
 import type { Item } from '@/types'
@@ -16,13 +17,16 @@ const emit = defineEmits<{ edit: []; close: [] }>()
 const list = useListStore()
 const groupStore = useGroupStore()
 
-const draft = ref<{ name: string; quantity: number; note: string; folderId: string | null; photo: Blob | string | null }>({
+const draft = ref<{ name: string; quantity: number; note: string; folderId: string | null; photo: Blob | string | null; aisle: AisleId }>({
   name: '',
   quantity: 1,
   note: '',
   folderId: null,
   photo: null,
+  aisle: 'otros',
 })
+/** The aisle when the form opened: only a change is saved (renaming alone keeps the new name's guess). */
+let openedAisle: AisleId = 'otros'
 
 watch(
   () => props.editing,
@@ -34,7 +38,9 @@ watch(
       note: props.item.note ?? '',
       folderId: props.item.folderId,
       photo: props.item.photoPath,
+      aisle: list.aisleOf(props.item.name),
     }
+    openedAisle = draft.value.aisle
   },
   { immediate: true },
 )
@@ -49,7 +55,10 @@ const notFoundLabel = computed(() => {
 
 function save() {
   if (!draft.value.name.trim()) return
-  const { photo, ...fields } = draft.value
+  const { photo, aisle, ...fields } = draft.value
+  // For the product, so the whole group finds it there next time too. Before the item, whose
+  // «Cambios guardados» (with its undo) takes the place of this one's message.
+  if (aisle !== openedAisle) list.setProductAisle(fields.name.trim(), aisle)
   // A string is the photo it already had: unchanged.
   list.updateItem(props.item.id, { ...fields, photo: typeof photo === 'string' ? undefined : photo })
   emit('close')
@@ -73,6 +82,12 @@ function remove() {
         <option :value="null">{{ GENERAL_FOLDER }}</option>
         <option v-for="folder in list.sortedFolders" :key="folder.id" :value="folder.id">{{ folder.name }}</option>
       </select>
+      <label class="aisle">
+        <span>Pasillo</span>
+        <select v-model="draft.aisle" class="field">
+          <option v-for="a in AISLES" :key="a.id" :value="a.id">{{ a.name }}</option>
+        </select>
+      </label>
       <div class="edit-row">
         <QuantityStepper v-model="draft.quantity" />
         <button type="button" class="icon-btn delete" aria-label="Borrar producto" @click="remove">
@@ -182,6 +197,22 @@ function remove() {
   display: grid;
   gap: 8px;
   padding: 12px var(--gutter);
+}
+
+.aisle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.aisle span {
+  font-size: 0.9375rem;
+  color: var(--text-2);
+}
+
+.aisle .field {
+  flex: 1;
+  min-width: 0;
 }
 
 .name-row {

@@ -60,6 +60,8 @@ export const toGroup = (r: GroupRow): Group => ({
   shoppingEnabled: r.shopping_enabled,
   calendarEnabled: r.calendar_enabled,
   tasksEnabled: r.tasks_enabled,
+  // A copy saved on the device by an older version doesn't have it.
+  aisleOrder: r.aisle_order ?? null,
   createdAt: r.created_at,
 })
 
@@ -107,6 +109,7 @@ export const toProduct = (r: ProductRow): Product => ({
   displayName: r.display_name,
   lastQuantity: r.last_quantity,
   timesUsed: r.times_used,
+  aisle: r.aisle ?? null,
 })
 
 export const toTrip = (r: TripRow): Trip => ({

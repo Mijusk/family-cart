@@ -33,6 +33,9 @@ export function friendlyError(error: unknown): string {
   if (/share level without a group|invalid share level/i.test(message)) return 'Para compartir la carpeta, elige un grupo y si es en completo u ocupado.'
   // Shopping
   if (/trip is closed/i.test(message)) return 'Esa compra ya estaba cerrada: lo último que marcaste no se ha guardado.'
+  if (/not a member of this group/i.test(message)) return 'Ya no estás en este grupo.'
+  if (/repeated aisle/i.test(message)) return 'Cada pasillo solo puede salir una vez en el orden.'
+  if (/product name required/i.test(message)) return 'El producto necesita un nombre.'
 
   // Tasks
   if (/task list is deleted/i.test(message)) return 'Esa lista está en la papelera. Restáurala primero.'

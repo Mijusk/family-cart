@@ -86,7 +86,7 @@ Las tres capas (rutina diaria, horario semanal, eventos puntuales) no necesitan 
 **events**
 - `id`, `calendar_id`, `title`, `notes`, `location`
 - `all_day`, `start_date`, `start_time`, `end_time` (hora local), `timezone`
-- Repetición: `repeat` (`none` | `daily` | `weekly` | `biweekly` | `monthly`), `repeat_weekdays` (lista de 1–7, para semanal y quincenal), `repeat_until` (opcional)
+- Repetición: `repeat` (`none` | `daily` | `weekly` | `biweekly` | `monthly` | `yearly`, este último para cumpleaños y aniversarios, §14), `repeat_weekdays` (lista de 1–7, para semanal y quincenal), `repeat_until` (opcional)
 - auditoría
 
 **event_shares**
@@ -107,7 +107,7 @@ Las tres capas (rutina diaria, horario semanal, eventos puntuales) no necesitan 
 
 Las tablas de la compra (`products`, `items`, `trips`) se mantienen y siguen apuntando a `members.id`. Desaparecen `member_identities` y el login anónimo.
 
-La repetición se guarda en columnas simples en lugar de una regla RRULE: cubre todo lo que necesitamos y se puede convertir a RRULE cuando haya que exportar a `.ics`.
+La repetición se guarda en columnas simples en lugar de una regla RRULE: cubre todo lo que necesitamos y se convierte a RRULE al exportar a `.ics` (§13).
 
 ## 5. Permisos (RLS)
 
@@ -162,7 +162,8 @@ El modo ocupado se lee con la función `busy_events(gid)`: horas, repetición y 
 **Calendario**
 - **Hoy:** lo del día del grupo actual con la misma escala de horas que cada día de Semana (componente `DaySheet.vue`, compartido), con flechas para pasar al día anterior o siguiente. Cada bloque dice de quién es; se ven los eventos de cada uno, los que comparte el grupo, aquellos en los que participan y las franjas "Ocupado". Los «Recordatorio» van como etiquetas pequeñas con la campana encima de la escala, tras los de todo el día. Pedido por Luis el 5 nov 2026 (antes, lista agrupada por persona).
 - **Semana:** el grupo elegido, con filtros por persona y por carpeta. Al abrirla en la semana actual baja hasta hoy (salvo que hoy ya se vea); al cambiar de semana vuelve a su lunes si la lista estaba más abajo. El nombre de cada día se queda fijo arriba mientras pasan sus eventos, y los días ya pasados salen atenuados. Cada día es una escala de horas, como una agenda (`src/lib/timeline.ts`): la altura sigue al reloj (44 px por hora), de la primera hora con algo a la última; los huecos de 2 h o más sin nada se encogen en una franja «· · · N h libres». Los eventos a la vez van en columnas, como en Google Calendar, con el color de la carpeta; los de todo el día, como etiquetas encima. Lo que viene de la noche anterior empieza arriba y lo que cruza la medianoche llega hasta abajo. Una línea marca la hora actual en hoy. Decidido con Luis el 19 oct 2026 tras probar las líneas de metro; con los horarios de los hijos (más solapes) se revisará.
-- **Mes:** solo eventos puntuales y excepciones.
+- **Mes:** eventos puntuales, excepciones y lo que se repite cada año (cumpleaños, §14).
+- **Tareas en Hoy y Semana:** si el grupo usa Tareas, las que tienen fecha salen en su día, bajo los de todo el día (ver `docs/tareas.md` §5).
 - En Hoy, Semana y Mes, deslizar el dedo hacia un lado pasa al día, la semana o el mes siguiente (hacia la izquierda) o anterior (hacia la derecha), como las flechas. El contenido sigue al dedo y entra deslizándose desde el lado (también con las flechas); sin animación si el móvil pide reducir el movimiento.
 - **Persona:** el calendario de una persona.
 - **Planificar con IA** (enlace bajo Hoy / Semana / Mes): copia como texto el calendario del grupo
@@ -192,7 +193,7 @@ Navegación: la barra inferior muestra las secciones activas del grupo actual, e
 
 ## 9. Fuera de la V1 (pero preparado)
 
-- Importar calendarios externos (`.ics`, colegio, trabajo).
+- Importar calendarios externos (`.ics`, colegio, trabajo). Exportar ya se puede: §13.
 - Exportar horarios (CSV/JSON) para generar tablas de tareas con IA.
 - Repartos de tareas familiares (las tareas puntuales llegan en el PR 8, ver `docs/tareas.md`).
 - Entrar con Google.
@@ -219,4 +220,40 @@ Navegación: la barra inferior muestra las secciones activas del grupo actual, e
 5. **PR 5 — Carpetas, compartir, perfiles sin cuenta y papelera** ✅: sin migración (el esquema y las RPCs ya estaban en el PR 2; los perfiles sin cuenta se crean desde Grupo desde el PR 1).
 6. **PR 6 — Tiempo real y aviso de "está editando"** ✅: Postgres changes para lo que cada uno ve; para las franjas "Ocupado" un trigger manda un aviso vacío al canal `calendar:<grupo>` (`realtime.send`) y la app recarga. "Está editando" con Presence en el canal `event-edit:<evento>`.
 7. **PR 7 — Navegación y flujos** ✅: volver atrás a la vista de donde se venía (`goBack()`), estado de las vistas en la URL, la hora de fin sigue a la de inicio, mensajes de error y reintentar.
-8. **PR 8 — Tareas**: listas de tareas puntuales con el mismo modelo de propiedad y compartición que las carpetas. Diseño en `docs/tareas.md`. La barra queda en Compra · Tareas · Calendario · Grupo, con Historial dentro de Compra. Las tareas con fecha en Hoy llegarán después.
+8. **PR 8 — Tareas**: listas de tareas puntuales con el mismo modelo de propiedad y compartición que las carpetas. Diseño en `docs/tareas.md`. La barra queda en Compra · Tareas · Calendario · Grupo, con Historial dentro de Compra. Las tareas con fecha salen en Hoy y Semana desde el 29 nov 2026 (`docs/tareas.md` §5).
+
+## 13. Calendario en el móvil (29 nov 2026)
+
+Cada persona con cuenta puede crear en **Cuenta → Calendario en el móvil** un enlace privado
+(`.ics`) al que se suscribe el calendario del móvil (Google, iPhone, Outlook). Es de solo lectura:
+lo que se cambia, se cambia en Family App. Salió de la investigación de apps parecidas (28 nov) y
+Luis lo eligió el 29 nov.
+
+- **Qué lleva:** lo mismo que esa persona ve en la app: sus eventos y los que ve de los demás (con
+  carpeta y dueño en la descripción), y las franjas «Ocupado · Nombre» de sus grupos. No lleva los
+  «Recordatorio» (son solo su aviso, como en Semana y Mes) ni los puntuales de hace más de un año.
+- **Tabla `calendar_feeds`:** una fila por persona (`person_id`, `token` de 64 hex, `created_at`).
+  Solo la ve su dueño. RPC `create_calendar_feed()` (crea o cambia el token: el enlace viejo deja de
+  funcionar) y `delete_calendar_feed()`.
+- **Edge Function `calendar-feed`** (`GET /functions/v1/calendar-feed/<token>.ics`), desplegada
+  `--no-verify-jwt --use-api`: el token es la única llave. Lee con `service_role` la RPC
+  `feed_calendar(token)`, que solo puede llamar ella; dentro, la RPC actúa como el dueño del enlace
+  (`request.jwt.claim.sub`), así que `can_view_event()` y `busy_events()` responden igual que en la
+  app, sin repetir las reglas de visibilidad.
+- **El `.ics`** lo monta `supabase/functions/calendar-feed/ics.ts` (puro, con tests en Vitest): una
+  repetición es una RRULE en la zona del evento (TZID), así que una clase semanal sigue a las 17:30
+  tras el cambio de hora; un día cancelado es EXDATE y uno cambiado, otro VEVENT con
+  RECURRENCE-ID. Pide al calendario que lo actualice cada hora (Google lo hace cada pocas horas,
+  por su cuenta).
+
+## 14. Cumpleaños y aniversarios (29 nov 2026)
+
+- Repetición **«Cada año (cumpleaños, aniversario…)»** (`repeat = 'yearly'`): el mismo día y mes
+  cada año. Lo de un 29 de febrero sale el 28 los años que no son bisiestos (igual en
+  `recurrence.ts`, en `is_series_date()` y en el `.ics`, con `BYMONTHDAY=-1`).
+- La fecha de inicio es la del primer año (nacimiento, boda…): cada año el título dice cuántos
+  cumple, «Cumple de Pablo · 8 años» (`titleOn()` y `yearsOn()`), y la ficha del evento, «Este año
+  cumple 8». El año en que empieza no lleva número.
+- Sale en Mes como los puntuales (una vez al año no es rutina) y en «Planificar con IA» va día a día,
+  no en la rutina. El conector de IA lo crea con `repetir: 'yearly'` y devuelve `cumple_anos`.
+

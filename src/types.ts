@@ -13,6 +13,8 @@ export interface Group {
   shoppingEnabled: boolean
   calendarEnabled: boolean
   tasksEnabled: boolean
+  /** The order the group walks its supermarket's aisles in (src/lib/aisles.ts); null = the app's. */
+  aisleOrder: string[] | null
   createdAt: string
 }
 
@@ -89,6 +91,8 @@ export interface Product {
   displayName: string
   lastQuantity: number
   timesUsed: number
+  /** The aisle the group put it in; null = guessed from its name (src/lib/aisles.ts). */
+  aisle: string | null
 }
 
 /** A folder of the group's shopping list («Casa», «Coche»…); items without one are «General». */
