@@ -1,6 +1,6 @@
 import type { EventException, EventTiming, IsoDate } from '@/types'
 import { addDays, shortDay, weekdayShortDay } from '@/utils/days'
-import { repeatLabel } from './eventText'
+import { repeatLabel, titleOn } from './eventText'
 import { crossesMidnight, occurrencesBetween } from './recurrence'
 
 // "Copiar para la IA": the family's calendar for a period as plain text to paste into a chat and
@@ -83,7 +83,7 @@ function itemsOn(events: PlanEvent[], day: IsoDate): DayItem[] {
       const shown = { ...event.timing, ...o.overrides }
       return {
         event,
-        title: event.title === null ? null : (o.overrides.title ?? event.title),
+        title: event.title === null ? null : titleOn(o.overrides.title ?? event.title, event.timing, o.seriesDate),
         date: o.date,
         allDay: shown.allDay,
         startTime: shown.startTime,
@@ -136,8 +136,9 @@ export function buildPlanText(input: PlanInput): string {
   ]
 
   // ── Routine ──
+  // Yearly ones (birthdays) are once in the range: they go day by day, like one-offs.
   const repeating = input.events.filter(
-    (e) => e.timing.repeat !== 'none' && e.timing.startDate <= input.to && (!e.timing.repeatUntil || e.timing.repeatUntil >= from),
+    (e) => e.timing.repeat !== 'none' && e.timing.repeat !== 'yearly' && e.timing.startDate <= input.to && (!e.timing.repeatUntil || e.timing.repeatUntil >= from),
   )
   lines.push('## Rutina (se repite)')
   for (const person of input.people) {
@@ -158,7 +159,9 @@ export function buildPlanText(input: PlanInput): string {
   lines.push('', '## Además, día a día')
   let changes = 0
   for (const day of days) {
-    const items = itemsOn(input.events, day).filter((i) => i.date === day && (i.event.timing.repeat === 'none' || i.modified))
+    const items = itemsOn(input.events, day).filter(
+      (i) => i.date === day && (i.event.timing.repeat === 'none' || i.event.timing.repeat === 'yearly' || i.modified),
+    )
     const cancelled = input.events.flatMap((e) =>
       e.exceptions
         .filter((x) => x.status === 'cancelled' && x.occurrenceDate === day && e.timing.repeat !== 'none')

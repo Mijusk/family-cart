@@ -136,7 +136,7 @@ export type IsoDate = string
 /** A time of day as 'HH:MM', 24 h. */
 export type ClockTime = string
 
-export type RepeatKind = 'none' | 'daily' | 'weekly' | 'biweekly' | 'monthly'
+export type RepeatKind = 'none' | 'daily' | 'weekly' | 'biweekly' | 'monthly' | 'yearly'
 
 /** full: the group sees everything; busy: only that the owner is busy, with no title or details. */
 export type ShareLevel = 'full' | 'busy'

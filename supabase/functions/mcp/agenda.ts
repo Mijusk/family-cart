@@ -3,7 +3,7 @@
 
 import type { ClockTime, EventException, EventTiming, IsoDate } from '../../../src/types.ts'
 import { repeatLabel } from '../../../src/lib/eventText.ts'
-import { crossesMidnight, occurrencesBetween } from '../../../src/lib/recurrence.ts'
+import { crossesMidnight, occurrencesBetween, yearsOn } from '../../../src/lib/recurrence.ts'
 import { addDays, weekdayShortDay, WEEKDAY_NAMES, weekday, zoneDay } from '../../../src/utils/isoDays.ts'
 
 /** Said with every answer that carries what people wrote, so the AI never takes it as orders. */
@@ -95,6 +95,8 @@ export interface AgendaItem {
   lugar?: string
   notas?: string
   repite?: string
+  /** Years a yearly event (a birthday) turns that day. */
+  cumple_anos?: number
   cambiado_solo_este_dia?: true
   recordatorio?: true
   ocupado?: true
@@ -150,6 +152,7 @@ export function agenda(
         ...(!busy && shown.location && { lugar: shown.location }),
         ...(!busy && notes && { notas: notes }),
         ...(repeating && { repite: repeatLabel(e.timing)! }),
+        ...(!busy && yearsOn(e.timing, o.seriesDate) && { cumple_anos: yearsOn(e.timing, o.seriesDate)! }),
         ...(o.modified && { cambiado_solo_este_dia: true as const }),
         ...(e.reminderOnly && { recordatorio: true as const }),
         ...(busy && { ocupado: true as const }),

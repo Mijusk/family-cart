@@ -13,6 +13,7 @@ import {
   toHistoryEntry,
   toPerson,
 } from '@/lib/mappers'
+import { titleOn } from '@/lib/eventText'
 import { crossesMidnight, mayHappenOn, occurrencesBetween } from '@/lib/recurrence'
 import { addDays, today } from '@/utils/days'
 import type {
@@ -280,7 +281,7 @@ export const useCalendarStore = defineStore('calendar', () => {
           eventId: event.id,
           ownerId: owner.ownerId,
           color: owner.color,
-          title: shown.title,
+          title: titleOn(shown.title, event, o.seriesDate),
           location: shown.location,
           busy: false,
           seriesDate: o.seriesDate,

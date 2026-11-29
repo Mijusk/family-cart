@@ -22,7 +22,30 @@ export function isSeriesDate(t: EventTiming, day: IsoDate): boolean {
     case 'monthly':
       // Same day of the month; months without it (the 31st in April) are skipped.
       return dayOfMonth(day) === dayOfMonth(t.startDate)
+    case 'yearly':
+      return isAnniversary(t.startDate, day)
   }
+}
+
+const isLeapYear = (year: number) => (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0
+
+/**
+ * Same month and day as `start` (a birthday). Born on 29 February: the 28th in the years without
+ * a 29th, so it doesn't go missing three years out of four.
+ */
+function isAnniversary(start: IsoDate, day: IsoDate): boolean {
+  if (day.slice(5) === start.slice(5)) return true
+  return start.slice(5) === '02-29' && day.slice(5) === '02-28' && !isLeapYear(Number(day.slice(0, 4)))
+}
+
+/**
+ * How many years a yearly event turns on that date of its series: the start is the first year
+ * (birth, wedding…). Null when it doesn't repeat yearly or on its first year.
+ */
+export function yearsOn(t: Pick<EventTiming, 'repeat' | 'startDate'>, seriesDate: IsoDate): number | null {
+  if (t.repeat !== 'yearly') return null
+  const years = Number(seriesDate.slice(0, 4)) - Number(t.startDate.slice(0, 4))
+  return years > 0 ? years : null
 }
 
 /** Series dates within [from, to], both included. */
@@ -96,7 +119,7 @@ export function occurrencesBetween(
   return result.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
 }
 
-/** How far ahead nearestSeriesDate looks: a monthly event on the 31st comes round well before. */
+/** How far ahead nearestSeriesDate looks: a yearly event comes round within it. */
 const LOOK_AHEAD_DAYS = 400
 
 /**

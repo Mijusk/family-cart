@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { EventException, EventTiming } from '@/types'
 import { addDays } from '@/utils/isoDays'
-import { crossesMidnight, isSeriesDate, mayHappenOn, nearestSeriesDate, occurrencesBetween, reminderEndTime, seriesDates } from './recurrence'
+import { crossesMidnight, isSeriesDate, mayHappenOn, nearestSeriesDate, occurrencesBetween, reminderEndTime, seriesDates, yearsOn } from './recurrence'
 
 // 2026-10-19 is a Monday.
 function timing(change: Partial<EventTiming> = {}): EventTiming {
@@ -211,5 +211,32 @@ describe('mayHappenOn', () => {
     expect(mayHappenOn(timing(), [], '2026-10-18')).toBe(false)
     expect(mayHappenOn(timing(), [], '2026-10-21')).toBe(false)
     expect(mayHappenOn(timing({ repeat: 'daily', repeatUntil: '2026-10-25' }), [], '2026-10-27')).toBe(false)
+  })
+})
+
+describe('yearly (birthdays)', () => {
+  const birthday = timing({ allDay: true, startTime: null, endTime: null, startDate: '2018-03-05', repeat: 'yearly' })
+
+  it('the same day of each year, from its start', () => {
+    expect(isSeriesDate(birthday, '2026-03-05')).toBe(true)
+    expect(isSeriesDate(birthday, '2026-03-06')).toBe(false)
+    expect(isSeriesDate(birthday, '2017-03-05')).toBe(false)
+    expect(seriesDates(birthday, '2025-01-01', '2026-12-31')).toEqual(['2025-03-05', '2026-03-05'])
+  })
+
+  it('born on 29 February: the 28th when the year has no 29th', () => {
+    const leap = timing({ startDate: '2016-02-29', repeat: 'yearly' })
+    expect(seriesDates(leap, '2026-01-01', '2026-12-31')).toEqual(['2026-02-28'])
+    expect(seriesDates(leap, '2028-01-01', '2028-12-31')).toEqual(['2028-02-29'])
+  })
+
+  it('opened from a link without a day: the next birthday', () => {
+    expect(nearestSeriesDate(birthday, [], null, '2026-11-29')).toBe('2027-03-05')
+  })
+
+  it('how many years it turns', () => {
+    expect(yearsOn(birthday, '2026-03-05')).toBe(8)
+    expect(yearsOn(birthday, '2018-03-05')).toBeNull()
+    expect(yearsOn({ repeat: 'monthly', startDate: '2018-03-05' }, '2026-03-05')).toBeNull()
   })
 })

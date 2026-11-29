@@ -3,7 +3,7 @@ import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
-// The function imports pure modules of the app (src/) under Deno, which needs relative paths with
+// The mcp and calendar-feed functions import pure modules of the app (src/) under Deno, which needs relative paths with
 // the .ts extension and no Vue. This walks every import from here into src/ and checks each file
 // on the way, so a change in the app that would break the deployed function fails here first.
 
@@ -15,9 +15,11 @@ const specifiers = (file: string) =>
 
 describe('modules shared with the app', () => {
   it('reach src/ only through relative .ts imports, without Vue', () => {
-    const roots = readdirSync(here)
-      .filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'))
-      .map((f) => join(here, f))
+    const roots = [here, resolve(here, '../calendar-feed')].flatMap((dir) =>
+      readdirSync(dir)
+        .filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'))
+        .map((f) => join(dir, f)),
+    )
     const seen = new Set<string>()
     const problems: string[] = []
     const visit = (file: string) => {

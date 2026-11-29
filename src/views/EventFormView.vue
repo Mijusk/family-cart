@@ -528,8 +528,12 @@ function cancel() {
             <option value="weekly">Cada semana</option>
             <option value="biweekly">Cada dos semanas</option>
             <option value="monthly">Cada mes (el mismo día)</option>
+            <option value="yearly">Cada año (cumpleaños, aniversario…)</option>
           </select>
         </label>
+        <p v-if="form.repeat === 'yearly'" class="muted hint">
+          Pon como fecha la del primer año (nacimiento, boda…) y verás cuántos años cumple cada vez.
+        </p>
         <div v-if="form.repeat === 'weekly' || form.repeat === 'biweekly'" class="weekdays" role="group" aria-label="Días de la semana">
           <button
             v-for="(initial, i) in WEEKDAY_INITIALS"

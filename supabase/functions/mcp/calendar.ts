@@ -39,9 +39,11 @@ const MORE_EVENT_FIELDS = {
   lugar: LOCATION,
   notas: NOTES,
   repeticion: z
-    .enum(['none', 'daily', 'weekly', 'biweekly', 'monthly'])
+    .enum(['none', 'daily', 'weekly', 'biweekly', 'monthly', 'yearly'])
     .optional()
-    .describe('none (puntual), daily, weekly, biweekly (cada dos semanas) o monthly (el mismo día de cada mes).'),
+    .describe(
+      'none (puntual), daily, weekly, biweekly (cada dos semanas), monthly (el mismo día de cada mes) o yearly (cada año: cumpleaños y aniversarios; con fecha la del primer año, p. ej. el nacimiento, para que se vean los años que cumple).',
+    ),
   dias_semana: z
     .array(z.number().int())
     .max(7)

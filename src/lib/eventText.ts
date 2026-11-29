@@ -1,5 +1,6 @@
 import type { EventTiming, HistoryEntry, IsoDate } from '../types.ts'
 import { longDay, shortDay, WEEKDAY_NAMES } from '../utils/isoDays.ts'
+import { yearsOn } from './recurrence.ts'
 
 // How events read in Spanish: times, repetitions and history lines. The mcp Edge Function imports
 // this file under Deno, so its imports are relative and keep the .ts extension.
@@ -42,6 +43,9 @@ export function repeatLabel(t: EventTiming): string | null {
       break
     case 'monthly':
       label = `Cada mes, el día ${Number(t.startDate.slice(8))}`
+      break
+    case 'yearly':
+      label = `Cada año, el ${dayAndMonth(t.startDate)}`
       break
   }
   return t.repeatUntil ? `${label} · hasta el ${shortDay(t.repeatUntil)}` : label
@@ -117,4 +121,17 @@ export function historyText(
   if ('participant' in before) return `quitó a ${names.person(before.participant as string)}`
   const fields = [...new Set(Object.keys({ ...before, ...after }).map((k) => FIELD_LABELS[k] ?? 'otros datos'))]
   return `cambió ${list(fields)}`
+}
+
+const MONTH_NAMES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
+
+/** "5 de marzo". */
+function dayAndMonth(day: IsoDate): string {
+  return `${Number(day.slice(8))} de ${MONTH_NAMES[Number(day.slice(5, 7)) - 1]}`
+}
+
+/** The title an occurrence shows: a yearly event adds the years it turns ("Cumple de Pablo · 8 años"). */
+export function titleOn(title: string, t: Pick<EventTiming, 'repeat' | 'startDate'>, seriesDate: IsoDate): string {
+  const years = yearsOn(t, seriesDate)
+  return years ? `${title} · ${years} ${years === 1 ? 'año' : 'años'}` : title
 }
