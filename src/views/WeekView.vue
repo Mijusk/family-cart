@@ -4,6 +4,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
 import CalendarTabs from '@/components/CalendarTabs.vue'
 import DaySheet from '@/components/DaySheet.vue'
+import FilterButton from '@/components/FilterButton.vue'
 import GroupSwitcher from '@/components/GroupSwitcher.vue'
 import PeopleFilter from '@/components/PeopleFilter.vue'
 import { useSwipe } from '@/composables/swipe'
@@ -110,6 +111,9 @@ const week = computed(() =>
   }),
 )
 
+/** The filters, behind the family button. */
+const filtersOpen = ref(false)
+
 const filtered = computed(() => people.value.size > 0 || activeFolders.value.size > 0)
 
 function clearFilters() {
@@ -129,6 +133,7 @@ function ownerName(id: string): string {
       <div class="title-row">
         <h1 class="page-title">Calendario</h1>
         <GroupSwitcher variant="pill" />
+        <FilterButton v-model:open="filtersOpen" :active="filtered" />
       </div>
     </header>
 
@@ -146,21 +151,23 @@ function ownerName(id: string): string {
       <button type="button" class="link" @click="thisWeek">Volver a esta semana</button>
     </p>
 
-    <PeopleFilter v-model="people" />
-    <div v-if="availableFolders.length" class="filters" role="group" aria-label="Carpetas">
-      <button
-        v-for="c in availableFolders"
-        :key="c.id"
-        type="button"
-        class="choice"
-        :aria-pressed="activeFolders.has(c.id)"
-        @click="folders = toggle(folders, c.id)"
-      >
-        <AppIcon v-if="activeFolders.has(c.id)" name="check" :size="16" />
-        <span class="swatch folder" :style="folderPaint(c.color)" />{{ c.name }}
-      </button>
-    </div>
-    <p v-if="filtered" class="center"><button type="button" class="link" @click="clearFilters">Quitar filtros</button></p>
+    <template v-if="filtersOpen">
+      <PeopleFilter v-model="people" />
+      <div v-if="availableFolders.length" class="filters" role="group" aria-label="Carpetas">
+        <button
+          v-for="c in availableFolders"
+          :key="c.id"
+          type="button"
+          class="choice"
+          :aria-pressed="activeFolders.has(c.id)"
+          @click="folders = toggle(folders, c.id)"
+        >
+          <AppIcon v-if="activeFolders.has(c.id)" name="check" :size="16" />
+          <span class="swatch folder" :style="folderPaint(c.color)" />{{ c.name }}
+        </button>
+      </div>
+      <p v-if="filtered" class="center"><button type="button" class="link" @click="clearFilters">Quitar filtros</button></p>
+    </template>
 
     <p v-if="calendar.status === 'loading'" class="state muted">Cargando…</p>
     <div v-else-if="calendar.status === 'error'" class="state">

@@ -4,6 +4,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
 import CalendarTabs from '@/components/CalendarTabs.vue'
 import DaySheet from '@/components/DaySheet.vue'
+import FilterButton from '@/components/FilterButton.vue'
 import GroupSwitcher from '@/components/GroupSwitcher.vue'
 import PeopleFilter from '@/components/PeopleFilter.vue'
 import { useSwipe } from '@/composables/swipe'
@@ -53,6 +54,9 @@ watch(
   { immediate: true },
 )
 
+/** The people filter, behind the family button. */
+const filtersOpen = ref(false)
+
 const memberPeople = computed(() => new Set(groupStore.activeMembers.map((m) => m.personId)))
 const shownPeople = computed(() => (people.value.size ? people.value : memberPeople.value))
 
@@ -85,6 +89,7 @@ function ownerName(id: string): string {
       <div class="title-row">
         <h1 class="page-title">Calendario</h1>
         <GroupSwitcher variant="pill" />
+        <FilterButton v-model:open="filtersOpen" :active="people.size > 0" />
       </div>
     </header>
 
@@ -106,7 +111,7 @@ function ownerName(id: string): string {
       <button type="button" class="link" @click="backToToday">Volver a hoy</button>
     </p>
 
-    <PeopleFilter v-model="people" />
+    <PeopleFilter v-if="filtersOpen" v-model="people" />
 
     <p v-if="calendar.status === 'loading'" class="state muted">Cargando…</p>
     <div v-else-if="calendar.status === 'error'" class="state">
