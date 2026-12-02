@@ -23,7 +23,7 @@ const PENDING_KEY = 'stretchPending'
 const PAGE = 1000
 
 /** Every day these people finished a routine, oldest first. */
-async function fetchDays(personIds: string[]): Promise<{ person_id: string; day: IsoDate }[]> {
+export async function fetchDays(personIds: string[]): Promise<{ person_id: string; day: IsoDate }[]> {
   const rows: { person_id: string; day: IsoDate }[] = []
   for (;;) {
     const { data, error } = await supabase
