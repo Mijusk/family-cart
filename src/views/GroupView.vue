@@ -2,12 +2,15 @@
 import { computed, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
+import BirthDateField from '@/components/BirthDateField.vue'
 import GroupSwitcher from '@/components/GroupSwitcher.vue'
 import PersonAvatar from '@/components/PersonAvatar.vue'
+import { ageOn } from '@/lib/familyOrder'
 import { useGroupStore } from '@/stores/group'
 import { useToastStore } from '@/stores/toast'
 import type { Member } from '@/types'
 import { longDate, timeAgo } from '@/utils/date'
+import { today } from '@/utils/days'
 import { friendlyError } from '@/utils/errors'
 import { cleanDisplayName } from '@/utils/text'
 
@@ -49,6 +52,11 @@ const reject = (m: Member) => act(`reject:${m.id}`, () => groupStore.rejectMembe
 const openMemberId = ref<string | null>(null)
 /** Claim code just generated, shown under that member. */
 const claimCodes = ref<Record<string, string>>({})
+
+function ageLabel(birthDate: string): string {
+  const age = ageOn(birthDate, today())
+  return age === 1 ? '1 año' : `${age} años`
+}
 
 function toggleMember(m: Member) {
   if (!groupStore.isAdmin || groupStore.isMe(m.id)) return
@@ -221,7 +229,9 @@ async function leave() {
               <span v-if="m.role === 'admin'" class="tag">admin</span>
               <span v-if="!m.hasAccount" class="tag plain">sin cuenta</span>
             </span>
-            <span class="muted since">Se unió {{ timeAgo(m.createdAt) }}</span>
+            <span class="muted since">
+              <template v-if="m.birthDate">{{ ageLabel(m.birthDate) }} · </template>Se unió {{ timeAgo(m.createdAt) }}
+            </span>
           </span>
           <AppIcon
             v-if="groupStore.isAdmin && !groupStore.isMe(m.id)"
@@ -243,6 +253,10 @@ async function leave() {
             </button>
           </template>
           <template v-else>
+            <div class="birth-label">
+              <span class="muted">Fecha de nacimiento (opcional)</span>
+              <BirthDateField :person-id="m.personId" :value="m.birthDate" :label="`Fecha de nacimiento de ${m.name}`" />
+            </div>
             <button type="button" class="btn btn-ghost small-btn" :disabled="!!busy" @click="makeClaimCode(m)">
               {{ claimCodes[m.id] ? 'Generar otro código' : 'Código para que use su cuenta' }}
             </button>
@@ -376,6 +390,13 @@ async function leave() {
 </template>
 
 <style scoped>
+.birth-label {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  font-size: 0.875rem;
+}
+
 .leave {
   margin-top: 32px;
   padding: 0 var(--gutter);

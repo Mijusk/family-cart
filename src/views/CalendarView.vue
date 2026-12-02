@@ -5,12 +5,14 @@ import AppIcon from '@/components/AppIcon.vue'
 import CalendarTabs from '@/components/CalendarTabs.vue'
 import DaySheet from '@/components/DaySheet.vue'
 import GroupSwitcher from '@/components/GroupSwitcher.vue'
+import PeopleFilter from '@/components/PeopleFilter.vue'
 import { useSwipe } from '@/composables/swipe'
 import { useCalendarStore } from '@/stores/calendar'
 import { useGroupStore } from '@/stores/group'
 import { addDays, isIsoDate, longDay, relativeDay, today } from '@/utils/days'
 
-// "Hoy": what the group has on one day, as a time scale like each day of Semana. ?dia=YYYY-MM-DD moves to another day.
+// "Hoy": what the group has on one day, as a time scale like each day of Semana, a column per
+// person. ?dia=YYYY-MM-DD moves to another day; ?personas=… shows only some people (as in Semana).
 
 const groupStore = useGroupStore()
 const calendar = useCalendarStore()
@@ -21,30 +23,52 @@ const day = computed(() => (isIsoDate(route.query.dia) ? route.query.dia : today
 const isToday = computed(() => day.value === today())
 
 function moveDay(n: number) {
-  return router.replace({ query: { dia: addDays(day.value, n) } })
+  return router.replace({ query: { ...route.query, dia: addDays(day.value, n) } })
 }
 
 const swipeArea = ref<HTMLElement | null>(null)
 const slide = useSwipe(swipeArea, moveDay)
 
 function backToToday() {
-  void router.replace({ query: {} })
+  const { dia: _, ...rest } = route.query
+  void router.replace({ query: rest })
 }
+
+/** The people picked, kept in the URL as a comma-separated list; none means everyone. */
+const people = computed({
+  get: () => new Set(typeof route.query.personas === 'string' && route.query.personas ? route.query.personas.split(',') : []),
+  set: (ids: Set<string>) => {
+    const { personas: _, ...rest } = route.query
+    void router.replace({ query: ids.size ? { ...rest, personas: [...ids].join(',') } : rest })
+  },
+})
 
 watch(
   () => [groupStore.group.id, day.value] as const,
-  ([id, shown]) => calendar.ensureLoaded(id, shown).catch(() => {}),
+  ([id, shown], before) => {
+    // Another group: its people are others.
+    if (before && id !== before[0] && route.query.personas) people.value = new Set()
+    calendar.ensureLoaded(id, shown).catch(() => {})
+  },
   { immediate: true },
 )
 
 const memberPeople = computed(() => new Set(groupStore.activeMembers.map((m) => m.personId)))
+const shownPeople = computed(() => (people.value.size ? people.value : memberPeople.value))
+
+/** A column per person on view, in the family's order. */
+const sheetPeople = computed(() =>
+  groupStore.activeMembers
+    .filter((m) => shownPeople.value.has(m.personId))
+    .map((m) => ({ id: m.personId, name: groupStore.isMe(m.id) ? 'Tú' : m.name, color: m.color })),
+)
 
 /** What the group's active members have that day, on one time scale as in Semana. */
 const items = computed(() =>
   calendar
     .occurrencesOn(day.value)
     // A «Recordatorio» shows on its own day only (one at 23:50 doesn't run into the next).
-    .filter((o) => calendar.peopleOf(o).some((id) => memberPeople.value.has(id)) && (!o.reminderOnly || o.date === day.value)),
+    .filter((o) => calendar.peopleOf(o).some((id) => shownPeople.value.has(id)) && (!o.reminderOnly || o.date === day.value)),
 )
 const timed = computed(() => items.value.filter((o) => !o.reminderOnly))
 const reminders = computed(() => items.value.filter((o) => o.reminderOnly))
@@ -82,6 +106,8 @@ function ownerName(id: string): string {
       <button type="button" class="link" @click="backToToday">Volver a hoy</button>
     </p>
 
+    <PeopleFilter v-model="people" />
+
     <p v-if="calendar.status === 'loading'" class="state muted">Cargando…</p>
     <div v-else-if="calendar.status === 'error'" class="state">
       <p class="muted">No se pudo cargar el calendario.</p>
@@ -89,8 +115,17 @@ function ownerName(id: string): string {
     </div>
 
     <div v-else ref="swipeArea" class="appear">
-      <p v-if="!items.length" class="state muted">Nadie tiene nada este día.</p>
-      <DaySheet v-else class="day-sheet" :day="day" :items="timed" :reminders="reminders" :owner-name="ownerName" />
+      <p v-if="!items.length" class="state muted">{{ !people.size ? 'Nadie tiene nada este día.' : people.size === 1 ? 'No tiene nada este día.' : 'No tienen nada este día.' }}</p>
+      <DaySheet
+        v-else
+        class="day-sheet"
+        :day="day"
+        :items="timed"
+        :reminders="reminders"
+        :owner-name="ownerName"
+        :people="sheetPeople"
+        :people-of="calendar.peopleOf"
+      />
     </div>
 
     <div class="dock">

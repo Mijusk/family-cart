@@ -19,7 +19,7 @@ en `docs/ia.md`.
 ## Modelo de datos (ver `supabase/migrations/`)
 
 - `auth.users` → `people` (una por humano; `user_id` null = perfil sin cuenta, p. ej. un
-  niño; se reclama con el código de `claim_codes`, que nadie lee: solo las RPC) → `members` (persona en grupo: `role` admin/member,
+  niño; `birth_date` opcional ordena a la familia, mayores y luego niños, en `src/lib/familyOrder.ts`; se reclama con el código de `claim_codes`, que nadie lee: solo las RPC) → `members` (persona en grupo: `role` admin/member,
   `status` pending/active, `left_at`; nunca se borran) → `groups` (`timezone`,
   `shopping_enabled`, `tasks_enabled`, `calendar_enabled`; al menos una activa).
 - Compra: `products`, `items`, `trips` apuntan a `members` para conservar el historial. Carpetas de la

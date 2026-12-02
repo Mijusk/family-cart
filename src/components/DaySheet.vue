@@ -2,6 +2,7 @@
 import { computed, onUnmounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
+import PersonAvatar from '@/components/PersonAvatar.vue'
 import { timeLabel } from '@/lib/eventText'
 import { HOUR_PX, timeline } from '@/lib/timeline'
 import type { IsoDate, Occurrence } from '@/types'
@@ -9,20 +10,45 @@ import { folderPaint } from '@/utils/colors'
 import { today } from '@/utils/days'
 
 // One day as a time scale (src/lib/timeline.ts), as Semana and Hoy show it: all-day occurrences
-// as chips on top, then the timed ones as blocks whose height follows the clock.
+// as chips on top, then a column per person with their timed occurrences as blocks whose height
+// follows the clock, in the person's color. The columns share one scale; when they don't fit
+// they scroll sideways and the hours stay put.
+
+export interface SheetPerson {
+  id: string
+  name: string
+  color: string
+}
 
 const props = defineProps<{
   day: IsoDate
   items: Occurrence[]
   /** «Recordatorio»s: small chips with the bell, after the all-day ones (Hoy only). */
   reminders?: Occurrence[]
-  /** Who an occurrence belongs to, as it reads on the block. */
+  /** Who an occurrence belongs to, as it reads on the chips. */
   ownerName: (personId: string) => string
+  /** Everyone who may get a column, in the family's order; only those with something timed do. */
+  people: SheetPerson[]
+  /** The people an occurrence is for (its folder's owner and who goes with them). */
+  peopleOf: (o: Occurrence) => string[]
 }>()
+
+/** Narrowest a column gets before they scroll sideways: three fit on a phone and a fourth peeks. */
+const LANE_MIN_PX = 100
+/** Height of a column's name on top. */
+const HEAD_PX = 40
 
 const timed = computed(() => props.items.filter((o) => !o.reminderOnly))
 const allDay = computed(() => timed.value.filter((o) => o.allDay))
-const scale = computed(() => timeline(timed.value, props.day))
+const onScale = computed(() => timed.value.filter((o) => !o.allDay))
+
+const lanes = computed(() =>
+  props.people.flatMap((person) => {
+    const items = onScale.value.filter((o) => props.peopleOf(o).includes(person.id))
+    return items.length ? [{ person, items, scale: timeline(items, props.day, onScale.value) }] : []
+  }),
+)
+const scale = computed(() => timeline(onScale.value, props.day))
 
 // The current time, as a line across today's scale.
 const now = ref(new Date())
@@ -31,15 +57,18 @@ onUnmounted(() => clearInterval(clock))
 const nowMinute = computed(() => now.value.getHours() * 60 + now.value.getMinutes())
 const nowLabel = computed(() => `${String(now.value.getHours()).padStart(2, '0')}:${String(now.value.getMinutes()).padStart(2, '0')}`)
 const nowTop = computed(() => (props.day === today() ? scale.value.at(nowMinute.value) : null))
+/** An hour label the current time would cover. */
+const hidden = (top: number) => nowTop.value !== null && Math.abs(top - nowTop.value) < 12
 
-/** How much a block has room to say. */
-function fits(height: number): { time: boolean; who: boolean } {
-  return { time: height >= HOUR_PX * 0.75, who: height >= HOUR_PX * 1.25 }
+/** How much a block has room to say: just the title, the title and when it starts, or both times. */
+function size(height: number): 'tiny' | 'compact' | 'full' {
+  if (height < HOUR_PX * 0.68) return 'tiny'
+  return height < HOUR_PX ? 'compact' : 'full'
 }
 
 /** The time in a block: as in the lists, without the spaces, so it fits a narrow column. */
-function blockTime(o: Occurrence): string {
-  return timeLabel(o, props.day).replace(' – ', '–')
+function blockTime(o: Occurrence, height: number): string {
+  return size(height) === 'compact' ? (o.date < props.day ? '00:00' : o.startTime ?? '') : timeLabel(o, props.day).replace(' – ', '–')
 }
 
 function freeLabel(minutes: number): string {
@@ -62,43 +91,55 @@ function freeLabel(minutes: number): string {
         </RouterLink>
       </li>
     </ul>
-    <div v-if="scale.height" class="scale" :style="{ height: `${scale.height}px` }">
-      <template v-for="h in scale.hours" :key="h.top">
-        <span class="hour" :style="{ top: `${h.top}px` }">{{ h.label }}</span>
-        <span class="hour-line" :style="{ top: `${h.top}px` }" />
-      </template>
-      <span v-for="g in scale.gaps" :key="g.top" class="gap muted" :style="{ top: `${g.top}px` }">
-        <span aria-hidden="true">· · ·</span>{{ freeLabel(g.minutes) }}
-      </span>
-      <div class="blocks">
-        <template v-for="b in scale.blocks" :key="timed[b.item]!.key">
-          <template v-for="o in [timed[b.item]!]" :key="o.key">
-            <span
-              v-if="o.busy"
-              class="block busy"
-              :style="{ top: `${b.top}px`, height: `${b.height}px`, left: `${(b.column / b.columns) * 100}%`, width: `${100 / b.columns}%`, ...folderPaint(o.color) }"
-            >
-              <strong>Ocupado</strong>
-              <span v-if="fits(b.height).time">{{ blockTime(o) }}</span>
-              <span v-if="fits(b.height).who">{{ ownerName(o.ownerId) }}</span>
-            </span>
-            <RouterLink
-              v-else
-              :to="{ name: 'event', params: { id: o.eventId }, query: { dia: o.seriesDate } }"
-              class="block"
-              :style="{ top: `${b.top}px`, height: `${b.height}px`, left: `${(b.column / b.columns) * 100}%`, width: `${100 / b.columns}%`, ...folderPaint(o.color) }"
-            >
-              <strong>{{ o.title }}</strong>
-              <span v-if="fits(b.height).time">{{ blockTime(o) }}</span>
-              <span v-if="fits(b.height).who">{{ ownerName(o.ownerId) }}</span>
-            </RouterLink>
-          </template>
+    <div v-if="scale.height && lanes.length" class="scale" :style="{ '--head': `${HEAD_PX}px` }">
+      <div class="axis" :style="{ height: `${scale.height + HEAD_PX}px` }" aria-hidden="true">
+        <template v-for="h in scale.hours" :key="h.top">
+          <span v-if="!hidden(h.top)" class="hour" :style="{ top: `${h.top + HEAD_PX}px` }">{{ h.label }}</span>
         </template>
+        <span v-if="nowTop !== null" class="now-label" :style="{ top: `${nowTop + HEAD_PX}px` }">{{ nowLabel }}</span>
       </div>
-      <template v-if="nowTop !== null">
-        <span class="now-label" :style="{ top: `${nowTop}px` }">{{ nowLabel }}</span>
-        <span class="now-line" :style="{ top: `${nowTop}px` }" />
-      </template>
+      <div class="lanes">
+        <div class="lanes-inner" :style="{ width: `${lanes.length * LANE_MIN_PX}px` }">
+          <div class="grid" :style="{ top: `${HEAD_PX}px`, height: `${scale.height}px` }">
+            <span v-for="h in scale.hours" :key="h.top" class="hour-line" :style="{ top: `${h.top}px` }" />
+            <span v-for="g in scale.gaps" :key="g.top" class="gap muted" :style="{ top: `${g.top}px` }">
+              <span aria-hidden="true">· · ·</span>{{ freeLabel(g.minutes) }}
+            </span>
+            <span v-if="nowTop !== null" class="now-line" :style="{ top: `${nowTop}px` }" />
+          </div>
+          <section v-for="lane in lanes" :key="lane.person.id" class="lane" :aria-label="lane.person.name">
+            <h3 class="lane-head">
+              <PersonAvatar :name="lane.person.name" :color="lane.person.color" :size="24" />
+              <span>{{ lane.person.name }}</span>
+            </h3>
+            <div class="lane-body" :style="{ height: `${scale.height}px` }">
+              <template v-for="b in lane.scale.blocks" :key="lane.items[b.item]!.key">
+                <template v-for="o in [lane.items[b.item]!]" :key="o.key">
+                  <span
+                    v-if="o.busy"
+                    class="block busy"
+                    :class="size(b.height)"
+                    :style="{ top: `${b.top}px`, height: `${b.height}px`, left: `${(b.column / b.columns) * 100}%`, width: `${100 / b.columns}%`, ...folderPaint(lane.person.color) }"
+                  >
+                    <strong>Ocupado</strong>
+                    <span v-if="size(b.height) !== 'tiny'">{{ blockTime(o, b.height) }}</span>
+                  </span>
+                  <RouterLink
+                    v-else
+                    :to="{ name: 'event', params: { id: o.eventId }, query: { dia: o.seriesDate } }"
+                    class="block"
+                    :class="size(b.height)"
+                    :style="{ top: `${b.top}px`, height: `${b.height}px`, left: `${(b.column / b.columns) * 100}%`, width: `${100 / b.columns}%`, ...folderPaint(lane.person.color) }"
+                  >
+                    <strong>{{ o.title }}</strong>
+                    <span v-if="size(b.height) !== 'tiny'">{{ blockTime(o, b.height) }}</span>
+                  </RouterLink>
+                </template>
+              </template>
+            </div>
+          </section>
+        </div>
+      </div>
     </div>
   </div>
 </template>
@@ -140,11 +181,18 @@ function freeLabel(minutes: number): string {
 }
 
 .scale {
-  position: relative;
+  display: flex;
   margin: 0 var(--gutter) 0 calc(var(--gutter) - 6px);
 }
 
-.hour {
+.axis {
+  position: relative;
+  flex: none;
+  width: var(--axis);
+}
+
+.hour,
+.now-label {
   position: absolute;
   left: 0;
   width: calc(var(--axis) - 8px);
@@ -156,9 +204,40 @@ function freeLabel(minutes: number): string {
   font-variant-numeric: tabular-nums;
 }
 
+.now-label {
+  font-weight: 700;
+  color: var(--late);
+}
+
+/* The columns scroll sideways on their own; the hours on the left stay. */
+.lanes {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+.lanes::-webkit-scrollbar {
+  display: none;
+}
+
+.lanes-inner {
+  position: relative;
+  display: flex;
+  min-width: 100%;
+}
+
+.grid {
+  position: absolute;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+}
+
 .hour-line {
   position: absolute;
-  left: var(--axis);
+  left: 0;
   right: 0;
   border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
 }
@@ -170,8 +249,8 @@ function freeLabel(minutes: number): string {
   height: 34px;
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: 8px;
+  padding-left: 12px;
   font-size: 0.75rem;
   background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--bg) 70%, transparent) 0 6px, transparent 6px 12px);
   border-radius: 6px;
@@ -181,9 +260,42 @@ function freeLabel(minutes: number): string {
   letter-spacing: 0.3em;
 }
 
-.blocks {
+.now-line {
   position: absolute;
-  inset: 0 0 0 var(--axis);
+  left: 0;
+  right: 0;
+  z-index: 1;
+  border-top: 2px solid var(--late);
+}
+
+.lane {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.lane + .lane {
+  border-left: 1px solid color-mix(in srgb, var(--line) 50%, transparent);
+}
+
+.lane-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--head);
+  margin: 0;
+  padding: 0 6px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.lane-head span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lane-body {
+  position: relative;
 }
 
 .block {
@@ -207,17 +319,41 @@ function freeLabel(minutes: number): string {
 .block strong {
   font-size: 0.8125rem;
   font-weight: 600;
-  overflow-wrap: anywhere;
+  /* Words stay whole; only one too long for the column breaks. */
+  overflow-wrap: break-word;
+  hyphens: manual;
 }
 
 .block span {
   font-size: 0.75rem;
   opacity: 0.92;
-  /* One line; in a narrow column the end time gives way first. */
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   font-variant-numeric: tabular-nums;
+}
+
+/* Under an hour: the title on one line and when it starts, packed tighter. */
+.block.compact {
+  gap: 0;
+  padding: 3px 7px;
+  line-height: 1.15;
+}
+
+.block.compact strong,
+.block.tiny strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.block.compact span {
+  font-size: 0.6875rem;
+}
+
+.block.tiny {
+  justify-content: center;
+  padding: 0 7px;
 }
 
 .block.busy {
@@ -226,39 +362,6 @@ function freeLabel(minutes: number): string {
 
 a.block:hover {
   filter: brightness(1.08);
-}
-
-.now-line {
-  position: absolute;
-  left: calc(var(--axis) - 4px);
-  right: 0;
-  border-top: 2px solid var(--late);
-  pointer-events: none;
-}
-
-.now-line::before {
-  content: '';
-  position: absolute;
-  left: -4px;
-  top: -5px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--late);
-}
-
-.now-label {
-  position: absolute;
-  left: 0;
-  width: calc(var(--axis) - 8px);
-  margin-top: -0.45rem;
-  text-align: right;
-  font-size: 0.6875rem;
-  line-height: 0.9rem;
-  font-weight: 700;
-  color: var(--late);
-  background: var(--surface);
-  font-variant-numeric: tabular-nums;
 }
 
 /* A «Recordatorio»: quieter than what takes time, only its folder's color as an edge. */

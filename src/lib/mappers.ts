@@ -68,6 +68,8 @@ export const toPerson = (r: PersonRow): Person => ({
   displayName: r.display_name,
   color: r.color,
   hasAccount: r.user_id !== null,
+  // A copy saved on the device by an older version doesn't have it.
+  birthDate: r.birth_date ?? null,
   lastCalendarId: r.last_calendar_id,
   mutedNotifications: r.muted_notifications as NotificationKind[],
   // A copy saved on the device by an older version has neither.
@@ -92,6 +94,7 @@ export const toMember = (r: MemberRow, person: Person | undefined): Member => ({
   name: person?.displayName ?? 'Alguien',
   color: person?.color ?? '#5b6b5f',
   hasAccount: person?.hasAccount ?? true,
+  birthDate: person?.birthDate ?? null,
   // Text columns with check constraints, so the generated types are plain strings.
   role: r.role as MemberRole,
   status: r.status as MemberStatus,

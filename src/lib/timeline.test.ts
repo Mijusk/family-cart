@@ -19,6 +19,23 @@ describe('timeline', () => {
     expect(t.at(600)).toBeNull()
   })
 
+  it('one scale for several columns: the hours of all, the blocks of some', () => {
+    const all = [item('08:00', '09:00'), item('15:00', '16:00'), item('15:30', '17:00')]
+    const whole = timeline(all, day)
+    const mine = timeline([all[1]!], day, all)
+    expect(mine.height).toBe(whole.height)
+    expect(mine.hours).toEqual(whole.hours)
+    expect(mine.gaps).toEqual(whole.gaps)
+    expect(mine.blocks).toEqual([{ item: 0, top: whole.blocks[1]!.top, height: HOUR_PX, column: 0, columns: 1 }])
+  })
+
+  it('a column with nothing timed still has the shared scale', () => {
+    const all = [item('09:00', '10:00')]
+    const t = timeline([], day, all)
+    expect(t.height).toBe(timeline(all, day).height)
+    expect(t.blocks).toEqual([])
+  })
+
   it('runs from the first hour something starts to the last hour something ends', () => {
     const t = timeline([item('09:30', '10:15')], day)
     expect(t.hours.map((h) => h.label)).toEqual(['09:00', '10:00', '11:00'])
