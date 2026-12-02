@@ -27,6 +27,8 @@ export interface Person {
   displayName: string
   color: string
   hasAccount: boolean
+  /** Optional; puts the family in order (src/lib/familyOrder.ts). */
+  birthDate: IsoDate | null
   /** Folder of the last event this person created; new events go there. */
   lastCalendarId: string | null
   /** Kinds of notification this person turned off, on every device. */
@@ -60,6 +62,7 @@ export interface Member {
   name: string
   color: string
   hasAccount: boolean
+  birthDate: IsoDate | null
   role: MemberRole
   status: MemberStatus
   /** When they asked to join (or were added). */

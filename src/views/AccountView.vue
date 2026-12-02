@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
+import BirthDateField from '@/components/BirthDateField.vue'
 import PersonAvatar from '@/components/PersonAvatar.vue'
 import { signOut } from '@/lib/auth'
 import { supabase } from '@/lib/supabase'
@@ -196,6 +197,12 @@ async function logOut() {
       </button>
     </div>
     <p class="muted note">Es el color con el que te verá tu familia en la app.</p>
+
+    <h2 class="section-title"><span>Fecha de nacimiento</span></h2>
+    <div class="panel">
+      <BirthDateField :person-id="me.id" :value="me.birthDate" label="Tu fecha de nacimiento" />
+    </div>
+    <p class="muted note">Opcional. Ordena a la familia en el calendario: primero los mayores y después los niños, de mayor a menor.</p>
 
     <h2 class="section-title"><span>Avisos en este dispositivo</span></h2>
     <div v-if="push" class="panel push">

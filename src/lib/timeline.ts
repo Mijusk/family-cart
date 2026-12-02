@@ -53,21 +53,34 @@ const floorHour = (m: number) => Math.floor(m / 60) * 60
 const ceilHour = (m: number) => Math.ceil(m / 60) * 60
 const hourLabel = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:00`
 
-/** The time scale of `day` for its items; all-day ones are left out (they go above it). */
-export function timeline(items: TimelineItem[], day: IsoDate): Timeline {
+/** Where an item starts and ends on `day`, in minutes; null when it isn't on the scale. */
+function span(o: TimelineItem, day: IsoDate): { start: number; end: number } | null {
+  if (o.allDay || o.startTime === null || o.endTime === null) return null
+  const start = o.date < day ? 0 : minutes(o.startTime)
+  const end = o.date < day ? minutes(o.endTime) : o.crossesMidnight ? 24 * 60 : minutes(o.endTime)
+  // An occurrence without length still takes a moment.
+  return { start, end: Math.max(end, start + 1) }
+}
+
+const bySpan = (a: { start: number; end: number }, b: { start: number; end: number }) => a.start - b.start || b.end - a.end
+
+/**
+ * The time scale of `day` for its items; all-day ones are left out (they go above it).
+ * `scaleItems` (which must include `items`) sets the hours instead: several people's columns
+ * share one scale, each with the blocks of its own items.
+ */
+export function timeline(items: TimelineItem[], day: IsoDate, scaleItems: TimelineItem[] = items): Timeline {
   const timed = items.flatMap((o, item) => {
-    if (o.allDay || o.startTime === null || o.endTime === null) return []
-    const start = o.date < day ? 0 : minutes(o.startTime)
-    const end = o.date < day ? minutes(o.endTime) : o.crossesMidnight ? 24 * 60 : minutes(o.endTime)
-    // An occurrence without length still takes a moment.
-    return [{ item, start, end: Math.max(end, start + 1) }]
+    const s = span(o, day)
+    return s ? [{ item, ...s }] : []
   })
-  if (!timed.length) return { height: 0, blocks: [], hours: [], gaps: [], at: () => null }
+  const onScale = scaleItems.flatMap((o) => span(o, day) ?? []).sort(bySpan)
+  if (!onScale.length) return { height: 0, blocks: [], hours: [], gaps: [], at: () => null }
 
   // Busy stretches: the occurrences merged where they touch.
-  const sorted = [...timed].sort((a, b) => a.start - b.start || b.end - a.end)
+  const sorted = [...timed].sort(bySpan)
   const busy: { start: number; end: number }[] = []
-  for (const o of sorted) {
+  for (const o of onScale) {
     const last = busy.at(-1)
     if (last && o.start <= last.end) last.end = Math.max(last.end, o.end)
     else busy.push({ start: o.start, end: o.end })

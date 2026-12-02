@@ -4,7 +4,9 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
 import CalendarTabs from '@/components/CalendarTabs.vue'
 import DaySheet from '@/components/DaySheet.vue'
+import FilterButton from '@/components/FilterButton.vue'
 import GroupSwitcher from '@/components/GroupSwitcher.vue'
+import PeopleFilter from '@/components/PeopleFilter.vue'
 import { useSwipe } from '@/composables/swipe'
 import { useCalendarStore } from '@/stores/calendar'
 import { useGroupStore } from '@/stores/group'
@@ -71,10 +73,14 @@ function toggle(set: Set<string>, id: string): Set<string> {
   return next
 }
 
-const members = computed(() =>
-  [...groupStore.activeMembers].sort((a, b) => Number(groupStore.isMe(b.id)) - Number(groupStore.isMe(a.id))),
+const memberPeople = computed(() => new Set(groupStore.activeMembers.map((m) => m.personId)))
+
+/** A column per person picked (everyone when none is), in the family's order. */
+const sheetPeople = computed(() =>
+  groupStore.activeMembers
+    .filter((m) => !people.value.size || people.value.has(m.personId))
+    .map((m) => ({ id: m.personId, name: groupStore.isMe(m.id) ? 'Tú' : m.name, color: m.color })),
 )
-const memberPeople = computed(() => new Set(members.value.map((m) => m.personId)))
 
 /** Folders of the people on view. */
 const availableFolders = computed(() =>
@@ -105,6 +111,9 @@ const week = computed(() =>
   }),
 )
 
+/** The filters, behind the family button. */
+const filtersOpen = ref(false)
+
 const filtered = computed(() => people.value.size > 0 || activeFolders.value.size > 0)
 
 function clearFilters() {
@@ -124,6 +133,7 @@ function ownerName(id: string): string {
       <div class="title-row">
         <h1 class="page-title">Calendario</h1>
         <GroupSwitcher variant="pill" />
+        <FilterButton v-model:open="filtersOpen" :active="filtered" />
       </div>
     </header>
 
@@ -141,33 +151,23 @@ function ownerName(id: string): string {
       <button type="button" class="link" @click="thisWeek">Volver a esta semana</button>
     </p>
 
-    <div class="filters" role="group" aria-label="Filtros">
-      <button
-        v-for="m in members"
-        :key="m.id"
-        type="button"
-        class="choice"
-        :aria-pressed="people.has(m.personId)"
-        @click="people = toggle(people, m.personId)"
-      >
-        <AppIcon v-if="people.has(m.personId)" name="check" :size="16" />
-        <span class="swatch" :style="{ background: m.color }" />{{ groupStore.isMe(m.id) ? 'Tú' : m.name }}
-      </button>
-    </div>
-    <div v-if="availableFolders.length" class="filters" role="group" aria-label="Carpetas">
-      <button
-        v-for="c in availableFolders"
-        :key="c.id"
-        type="button"
-        class="choice"
-        :aria-pressed="activeFolders.has(c.id)"
-        @click="folders = toggle(folders, c.id)"
-      >
-        <AppIcon v-if="activeFolders.has(c.id)" name="check" :size="16" />
-        <span class="swatch folder" :style="folderPaint(c.color)" />{{ c.name }}
-      </button>
-    </div>
-    <p v-if="filtered" class="center"><button type="button" class="link" @click="clearFilters">Quitar filtros</button></p>
+    <template v-if="filtersOpen">
+      <PeopleFilter v-model="people" />
+      <div v-if="availableFolders.length" class="filters" role="group" aria-label="Carpetas">
+        <button
+          v-for="c in availableFolders"
+          :key="c.id"
+          type="button"
+          class="choice"
+          :aria-pressed="activeFolders.has(c.id)"
+          @click="folders = toggle(folders, c.id)"
+        >
+          <AppIcon v-if="activeFolders.has(c.id)" name="check" :size="16" />
+          <span class="swatch folder" :style="folderPaint(c.color)" />{{ c.name }}
+        </button>
+      </div>
+      <p v-if="filtered" class="center"><button type="button" class="link" @click="clearFilters">Quitar filtros</button></p>
+    </template>
 
     <p v-if="calendar.status === 'loading'" class="state muted">Cargando…</p>
     <div v-else-if="calendar.status === 'error'" class="state">
@@ -181,7 +181,7 @@ function ownerName(id: string): string {
           <RouterLink :to="{ name: 'calendar', query: { dia: d.day } }">{{ longDay(d.day) }}</RouterLink>
         </h2>
         <p v-if="!d.items.length" class="nothing muted">Nada</p>
-        <DaySheet v-else :day="d.day" :items="d.items" :owner-name="ownerName" />
+        <DaySheet v-else :day="d.day" :items="d.items" :owner-name="ownerName" :people="sheetPeople" :people-of="calendar.peopleOf" />
       </section>
     </div>
 
@@ -248,10 +248,6 @@ function ownerName(id: string): string {
   box-shadow:
     inset 0 0 0 1px var(--edge, transparent),
     0 0 0 2px #fff;
-}
-
-.choice[aria-pressed='true'] .swatch {
-  box-shadow: 0 0 0 2px #fff;
 }
 
 .swatch.folder {

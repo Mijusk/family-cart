@@ -840,6 +840,11 @@ select tests.check('daniel: renames himself', (select display_name from people w
 select tests.check('stamp: updated_by is daniel', (select updated_by = my_person_id() from people where user_id = auth.uid()));
 update people set display_name = 'Pablito' where id = '00000000-0000-4000-8000-0000000000d2';
 select tests.check('daniel: cannot rename Pablo (not admin)', (select display_name from people where id = '00000000-0000-4000-8000-0000000000d2') = 'Pablo');
+update people set birth_date = '1983-02-02' where user_id = auth.uid();
+select tests.check('daniel: sets his date of birth', (select birth_date = '1983-02-02' from people where user_id = auth.uid()));
+update people set birth_date = '2016-01-01' where id = '00000000-0000-4000-8000-0000000000d2';
+select tests.check('daniel: cannot set Pablo''s date of birth (not admin)', (select birth_date is null from people where id = '00000000-0000-4000-8000-0000000000d2'));
+select tests.expect_error('daniel: no date of birth before 1900', $$update people set birth_date = '1899-12-31' where user_id = auth.uid()$$, 'people_birth_date_range');
 select tests.expect_error('daniel: cannot set user_id', $$update people set user_id = null where user_id = auth.uid()$$, 'permission denied');
 select tests.expect_error('daniel: cannot read the claim codes of his group', $$select code from claim_codes$$, 'permission denied');
 select tests.expect_error('daniel: cannot make a claim code', $$insert into claim_codes (person_id, code) values ('00000000-0000-4000-8000-0000000000d1', 'X')$$, 'permission denied');
@@ -849,6 +854,10 @@ select tests.expect_error('daniel: cannot create profiles', $$select create_prof
 select tests.as_user('marta@ejemplo.com');
 update people set display_name = 'Pablito' where id = '00000000-0000-4000-8000-0000000000d2';
 select tests.check('marta (admin): renames Pablo profile', (select display_name from people where id = '00000000-0000-4000-8000-0000000000d2') = 'Pablito');
+update people set birth_date = '2016-01-01' where id = '00000000-0000-4000-8000-0000000000d2';
+select tests.check('marta (admin): sets Pablo''s date of birth', (select birth_date = '2016-01-01' from people where id = '00000000-0000-4000-8000-0000000000d2'));
+update people set birth_date = '1990-01-01' where user_id = '00000000-0000-4000-8000-0000000000c2';
+select tests.check('marta: cannot set Daniel''s date of birth (has account)', (select birth_date = '1983-02-02' from people where user_id = '00000000-0000-4000-8000-0000000000c2'));
 update people set display_name = 'Dani' where user_id = '00000000-0000-4000-8000-0000000000c2';
 select tests.check('marta: cannot rename Daniel (has account)', (select display_name from people where user_id = '00000000-0000-4000-8000-0000000000c2') = 'Daniel M.');
 update groups set name = 'Casa Martín García', shopping_enabled = false;

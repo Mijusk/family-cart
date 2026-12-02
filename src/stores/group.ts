@@ -4,7 +4,9 @@ import { isAuthRetryableFetchError, type RealtimeChannel, type RealtimeSystemPay
 import { supabase } from '@/lib/supabase'
 import { toGroup, toMember, toPerson, type GroupRow } from '@/lib/mappers'
 import { clearSnapshots, readSnapshot, saveSnapshot, snapshotUser } from '@/lib/offline'
-import type { Group, Member, MemberRole, Membership, NotificationKind, Person } from '@/types'
+import { familyOrder } from '@/lib/familyOrder'
+import type { Group, IsoDate, Member, MemberRole, Membership, NotificationKind, Person } from '@/types'
+import { today } from '@/utils/days'
 import { errorText, isNetworkError } from '@/utils/errors'
 import { useCalendarStore } from './calendar'
 import { useListStore } from './list'
@@ -111,7 +113,13 @@ export const useGroupStore = defineStore('group', () => {
   const currentMemberId = computed(() => myMemberId.value)
 
   /** People currently in the group; those who left stay in `members` so the history keeps their names. */
-  const activeMembers = computed(() => members.value.filter((m) => m.status === 'active' && !m.leftAt))
+  /** In the family's order: grown-ups, then the children, oldest first (src/lib/familyOrder.ts). */
+  const activeMembers = computed(() =>
+    familyOrder(
+      members.value.filter((m) => m.status === 'active' && !m.leftAt),
+      today(),
+    ),
+  )
   const pendingMembers = computed(() => members.value.filter((m) => m.status === 'pending' && !m.leftAt))
 
   const isAdmin = computed(() => members.value.some((m) => m.id === myMemberId.value && m.role === 'admin'))
@@ -631,11 +639,16 @@ export const useGroupStore = defineStore('group', () => {
   /** My own name and color, or those of a profile I manage. */
   async function updatePerson(
     personId: string,
-    changes: { displayName?: string; color?: string; mutedNotifications?: NotificationKind[] },
+    changes: { displayName?: string; color?: string; mutedNotifications?: NotificationKind[]; birthDate?: IsoDate | null },
   ) {
     const { data, error } = await supabase
       .from('people')
-      .update({ display_name: changes.displayName, color: changes.color, muted_notifications: changes.mutedNotifications })
+      .update({
+        display_name: changes.displayName,
+        color: changes.color,
+        muted_notifications: changes.mutedNotifications,
+        birth_date: changes.birthDate,
+      })
       .eq('id', personId)
       .select()
       .single()

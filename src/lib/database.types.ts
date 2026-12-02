@@ -379,13 +379,13 @@ isOneToOne: false
                   ]
                 },"people": {
                   Row: {
-                    "breathing_reminder_time": string | null,"color": string,"created_at": string,"created_by": string | null,"display_name": string,"id": string,"last_calendar_id": string | null,"muted_notifications": (string)[],"notifications_seen_at": string,"updated_at": string,"updated_by": string | null,"user_id": string | null
+                    "birth_date": string | null,"breathing_reminder_time": string | null,"color": string,"created_at": string,"created_by": string | null,"display_name": string,"id": string,"last_calendar_id": string | null,"muted_notifications": (string)[],"notifications_seen_at": string,"updated_at": string,"updated_by": string | null,"user_id": string | null
                   }
                   Insert: {
-                    "breathing_reminder_time"?: string | null,"color"?: string,"created_at"?: string,"created_by"?: string | null,"display_name": string,"id"?: string,"last_calendar_id"?: string | null,"muted_notifications"?: (string)[],"notifications_seen_at"?: string,"updated_at"?: string,"updated_by"?: string | null,"user_id"?: string | null
+                    "birth_date"?: string | null,"breathing_reminder_time"?: string | null,"color"?: string,"created_at"?: string,"created_by"?: string | null,"display_name": string,"id"?: string,"last_calendar_id"?: string | null,"muted_notifications"?: (string)[],"notifications_seen_at"?: string,"updated_at"?: string,"updated_by"?: string | null,"user_id"?: string | null
                   }
                   Update: {
-                    "breathing_reminder_time"?: string | null,"color"?: string,"created_at"?: string,"created_by"?: string | null,"display_name"?: string,"id"?: string,"last_calendar_id"?: string | null,"muted_notifications"?: (string)[],"notifications_seen_at"?: string,"updated_at"?: string,"updated_by"?: string | null,"user_id"?: string | null
+                    "birth_date"?: string | null,"breathing_reminder_time"?: string | null,"color"?: string,"created_at"?: string,"created_by"?: string | null,"display_name"?: string,"id"?: string,"last_calendar_id"?: string | null,"muted_notifications"?: (string)[],"notifications_seen_at"?: string,"updated_at"?: string,"updated_by"?: string | null,"user_id"?: string | null
                   }
                   Relationships: [
                     {
