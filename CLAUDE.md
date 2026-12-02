@@ -6,7 +6,7 @@ llama **Family-App** (el repo sigue siendo `family-cart`).
 
 **Antes de tocar nada del calendario, lee `docs/calendario.md`**: diseño completo,
 decisiones tomadas con Luis y plan de PRs (§12). Las tareas, en `docs/tareas.md`; las
-notificaciones (Web Push), en `docs/notificaciones.md`; la sección Respiración, en `docs/respiracion.md`; Estiramientos, en `docs/estiramientos.md`; el conector para chats de IA (MCP + OAuth),
+notificaciones (Web Push), en `docs/notificaciones.md`; la sección Respiración, en `docs/respiracion.md`; Estiramientos, en `docs/estiramientos.md`; el Resumen del mes (historia), en `docs/resumen.md`; el conector para chats de IA (MCP + OAuth),
 en `docs/ia.md`.
 
 ## Stack

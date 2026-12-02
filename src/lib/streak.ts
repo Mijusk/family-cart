@@ -35,43 +35,68 @@ export interface Streak {
   week: { day: IsoDate; state: StreakDayState }[]
 }
 
-export function streakOf(doneDays: Iterable<IsoDate>, today: IsoDate): Streak {
+export interface StreakDay {
+  day: IsoDate
+  /** Stretched, saved by the week's wildcard, missed (the streak ended) or today, still open. */
+  state: 'done' | 'wildcard' | 'missed' | 'today'
+  /** Days in a row once this day is over (today: so far). */
+  run: number
+}
+
+/** Every day from the first one stretched up to today, as the streak goes through them. */
+export function streakDays(doneDays: Iterable<IsoDate>, today: IsoDate): StreakDay[] {
   const done = new Set<IsoDate>()
   for (const d of doneDays) if (d <= today) done.add(d)
-  const wildcards = new Map<IsoDate, IsoDate>() // week's Monday → day it saved
-  let current = 0
-  let best = 0
+  const weeksSaved = new Set<IsoDate>() // Mondays of the weeks whose wildcard is used
+  const out: StreakDay[] = []
+  let run = 0
 
   const first = [...done].sort()[0]
-  if (first) {
-    for (let d = first; d <= today; d = addDays(d, 1)) {
-      if (done.has(d)) {
-        current++
-        best = Math.max(best, current)
-      } else if (d === today) {
-        // Still time to stretch today.
-      } else if (current > 0 && !wildcards.has(startOfWeek(d))) {
-        wildcards.set(startOfWeek(d), d)
-      } else {
-        current = 0
-      }
+  if (!first) return out
+  for (let day = first; day <= today; day = addDays(day, 1)) {
+    let state: StreakDay['state']
+    if (done.has(day)) {
+      run++
+      state = 'done'
+    } else if (day === today) {
+      state = 'today' // Still time to stretch today.
+    } else if (run > 0 && !weeksSaved.has(startOfWeek(day))) {
+      weeksSaved.add(startOfWeek(day))
+      state = 'wildcard'
+    } else {
+      run = 0
+      state = 'missed'
     }
+    out.push({ day, state, run })
   }
+  return out
+}
 
+export function streakOf(doneDays: Iterable<IsoDate>, today: IsoDate): Streak {
+  const days = streakDays(doneDays, today)
+  const byDay = new Map(days.map((d) => [d.day, d.state]))
+  const saved = days.filter((d) => d.state === 'wildcard').map((d) => d.day)
   const monday = startOfWeek(today)
-  const saved = new Set(wildcards.values())
-  const lastSavedOn = [...saved].sort().pop() ?? null
+
   const week = Array.from({ length: 7 }, (_, i) => {
     const day = addDays(monday, i)
+    const known = byDay.get(day)
     let state: StreakDayState
-    if (done.has(day)) state = 'done'
+    if (known === 'done' || known === 'wildcard') state = known
     else if (day === today) state = 'today'
     else if (day > today) state = 'future'
-    else state = saved.has(day) ? 'wildcard' : 'missed'
+    else state = 'missed'
     return { day, state }
   })
 
-  return { current, best, doneToday: done.has(today), wildcardUsedOn: wildcards.get(monday) ?? null, lastSavedOn, week }
+  return {
+    current: days.at(-1)?.run ?? 0,
+    best: days.reduce((best, d) => Math.max(best, d.run), 0),
+    doneToday: byDay.get(today) === 'done',
+    wildcardUsedOn: saved.find((d) => d >= monday) ?? null,
+    lastSavedOn: saved.at(-1) ?? null,
+    week,
+  }
 }
 
 /** «1 día», «5 días». */

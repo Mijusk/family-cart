@@ -9,6 +9,7 @@ import { useOnResume } from '@/composables/resume'
 import { sectionRedirect } from '@/router'
 import { useGroupStore } from '@/stores/group'
 import { useInboxStore } from '@/stores/inbox'
+import { useRecapStore } from '@/stores/recap'
 import { useStretchingStore } from '@/stores/stretching'
 
 const route = useRoute()
@@ -16,6 +17,7 @@ const router = useRouter()
 const groupStore = useGroupStore()
 const inbox = useInboxStore()
 const stretching = useStretchingStore()
+const recap = useRecapStore()
 
 /** The greeting, the bell and the menu go with the tab bar. */
 const withChrome = computed(() => groupStore.status === 'ready' && !route.meta.hideNav)
@@ -115,6 +117,24 @@ watch(
   { immediate: true },
 )
 
+// Last month's summary opens by itself the first week of a month, once (docs/resumen.md), when
+// the app is on one of its tabs: never over a form, a routine or a link opened from outside.
+const TABS = ['calendar', 'calendar-week', 'calendar-month', 'tasks', 'list', 'group']
+async function offerRecap() {
+  await router.isReady()
+  if (!TABS.includes(String(route.name))) return
+  const from = route.fullPath
+  const month = await recap.toOffer()
+  if (month && route.fullPath === from) await router.push({ name: 'recap', params: { mes: month.slice(0, 7) } })
+}
+watch(
+  () => groupStore.status === 'ready' && groupStore.userId,
+  (signedIn) => {
+    if (signedIn) void offerRecap()
+  },
+  { immediate: true },
+)
+
 // From public/sw.js: a notification arriving with the app open goes onto the list, and tapping one
 // opens its screen here (the answer tells the worker not to load the page itself).
 function onWorkerMessage(e: MessageEvent) {
@@ -136,6 +156,7 @@ useOnResume(() => {
       void inbox.load()
       // Also sends a routine finished without connection.
       void stretching.load()
+      void offerRecap()
     }
   }
 })

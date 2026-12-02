@@ -157,6 +157,14 @@ export const router = createRouter({
       component: () => import('@/views/StreaksView.vue'),
     },
     {
+      // The month's summary, like a story (docs/resumen.md); without a month, the last one finished.
+      // Opens by itself the first week of a month (App.vue) and from the menu.
+      path: '/resumen/:mes?',
+      name: 'recap',
+      component: () => import('@/views/RecapView.vue'),
+      meta: { hideNav: true },
+    },
+    {
       path: '/cuenta',
       name: 'account',
       component: () => import('@/views/AccountView.vue'),
