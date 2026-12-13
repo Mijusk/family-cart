@@ -15,9 +15,12 @@ const specifiers = (file: string) =>
 
 describe('modules shared with the app', () => {
   it('reach src/ only through relative .ts imports, without Vue', () => {
-    const roots = readdirSync(here)
-      .filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'))
-      .map((f) => join(here, f))
+    // The assistant function (../assistant) imports the same tools and modules.
+    const roots = [here, resolve(here, '../assistant')].flatMap((dir) =>
+      readdirSync(dir)
+        .filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'))
+        .map((f) => join(dir, f)),
+    )
     const seen = new Set<string>()
     const problems: string[] = []
     const visit = (file: string) => {

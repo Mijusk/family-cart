@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useGroupStore } from '@/stores/group'
 import { lastCalendarView, lastTasksView } from '@/router/back'
+import { useAssistantStore } from '@/stores/assistant'
 import { useListStore } from '@/stores/list'
 import AppIcon, { type IconName } from './AppIcon.vue'
 
@@ -10,6 +11,7 @@ import AppIcon, { type IconName } from './AppIcon.vue'
 defineProps<{ hidden?: boolean }>()
 
 const list = useListStore()
+const assistant = useAssistantStore()
 const route = useRoute()
 
 /** Tabs stay lit on their inner screens (the history of Compra, an event of the calendar). */
@@ -39,7 +41,12 @@ const badges = computed<Record<string, number>>(() => ({
 </script>
 
 <template>
-  <nav class="nav" :class="{ hidden }" aria-label="Secciones" :style="{ '--tabs': tabs.length }">
+  <nav class="nav" :class="{ hidden }" aria-label="Secciones" :style="{ '--tabs': tabs.length + 1 }">
+    <!-- The assistant first, at the bottom left: a chat that writes in the app (AssistantChat). -->
+    <button type="button" class="tab" :class="{ active: assistant.open }" @click="assistant.show()">
+      <span class="icon"><AppIcon name="spark" :size="24" /></span>
+      Asistente
+    </button>
     <RouterLink v-for="tab in tabs" :key="tab.to" :to="tab.link ?? tab.to" class="tab" :class="{ active: isActive(tab) }">
       <span class="icon">
         <AppIcon :name="tab.icon" :size="24" />

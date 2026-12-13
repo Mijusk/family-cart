@@ -11,3 +11,9 @@ describe('friendlyError: passwords', () => {
     )
   })
 })
+
+describe('friendlyError: assistant', () => {
+  it('explains the daily limit', () => {
+    expect(friendlyError({ message: 'assistant daily limit' })).toBe('Hoy ya has usado mucho el asistente. Mañana vuelve a estar disponible.')
+  })
+})

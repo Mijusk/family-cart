@@ -907,6 +907,9 @@ isOneToOne: false
 "short_day":
 { Args: { "d": string,"today": string }; Returns: string
                            },
+"start_assistant_request":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "task_list_viewers":
 { Args: { "lid": string,"pids": (string)[] }; Returns: (string)[]
                            }

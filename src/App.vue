@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import AppHeader from '@/components/AppHeader.vue'
 import BottomNav from '@/components/BottomNav.vue'
@@ -7,6 +7,7 @@ import OfflineBanner from '@/components/OfflineBanner.vue'
 import UndoToast from '@/components/UndoToast.vue'
 import { useOnResume } from '@/composables/resume'
 import { sectionRedirect } from '@/router'
+import { useAssistantStore } from '@/stores/assistant'
 import { useGroupStore } from '@/stores/group'
 import { useInboxStore } from '@/stores/inbox'
 import { useStretchingStore } from '@/stores/stretching'
@@ -16,6 +17,10 @@ const router = useRouter()
 const groupStore = useGroupStore()
 const inbox = useInboxStore()
 const stretching = useStretchingStore()
+const assistant = useAssistantStore()
+
+/** Loaded the first time it opens. */
+const AssistantChat = defineAsyncComponent(() => import('@/components/AssistantChat.vue'))
 
 /** The greeting, the bell and the menu go with the tab bar. */
 const withChrome = computed(() => groupStore.status === 'ready' && !route.meta.hideNav)
@@ -178,6 +183,7 @@ async function retry() {
     </main>
     <BottomNav v-if="withChrome" :hidden="navHidden" />
     <UndoToast />
+    <AssistantChat v-if="withChrome && assistant.open" />
   </div>
 </template>
 

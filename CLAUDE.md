@@ -7,7 +7,7 @@ llama **Family-App** (el repo sigue siendo `family-cart`).
 **Antes de tocar nada del calendario, lee `docs/calendario.md`**: diseño completo,
 decisiones tomadas con Luis y plan de PRs (§12). Las tareas, en `docs/tareas.md`; las
 notificaciones (Web Push), en `docs/notificaciones.md`; la sección Respiración, en `docs/respiracion.md`; Estiramientos, en `docs/estiramientos.md`; el conector para chats de IA (MCP + OAuth),
-en `docs/ia.md`.
+en `docs/ia.md`; el asistente dentro de la app (chat con la API de Claude), en `docs/asistente.md`.
 
 ## Stack
 
@@ -56,6 +56,10 @@ en `docs/ia.md`.
   función *pre-request* `check_api_request()` solo les deja una lista cerrada de tablas y RPCs y exige
   que su sesión siga viva; Storage y `push_subscriptions` se les cierran con políticas *restrictive*.
   **Si la función `mcp` empieza a usar otra tabla o RPC, añádela a esa lista** (y su test).
+- Asistente (`docs/asistente.md`): la Edge Function `assistant` reutiliza las herramientas de `mcp` (sin servidor
+  MCP, `assistant/toolbox.ts`) con la sesión normal de la persona y Claude Haiku por la API (secreto
+  `ANTHROPIC_API_KEY`). Solo guarda la cuenta diaria (`assistant_requests`, solo por la RPC
+  `start_assistant_request`, 60 mensajes en 24 h); la conversación vive en la app.
 
 ## Reglas de permisos
 
