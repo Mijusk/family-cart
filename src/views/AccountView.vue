@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import PersonAvatar from '@/components/PersonAvatar.vue'
-import { signOut } from '@/lib/auth'
+import RepeatPasswordField from '@/components/RepeatPasswordField.vue'
+import { setNewPassword, signOut } from '@/lib/auth'
 import { supabase } from '@/lib/supabase'
 import { goBack } from '@/router/back'
 import { disablePush, enablePush, NOTIFICATION_KINDS, pushState, type PushState } from '@/lib/push'
@@ -137,6 +138,51 @@ async function copyConnectorUrl() {
   }
 }
 
+const MIN_PASSWORD = 8
+
+/** «Cambiar contraseña»: closed until asked for, so the screen stays short. */
+const changingPassword = ref(false)
+const newPassword = ref('')
+const newPasswordAgain = ref('')
+const savingPassword = ref(false)
+const passwordError = ref<string | null>(null)
+const newPasswordInput = useTemplateRef<HTMLInputElement>('newPasswordInput')
+const repeatField = useTemplateRef<InstanceType<typeof RepeatPasswordField>>('repeatField')
+const canSavePassword = computed(
+  () =>
+    newPassword.value.length >= MIN_PASSWORD && newPasswordAgain.value === newPassword.value && !savingPassword.value,
+)
+
+async function openPasswordForm() {
+  changingPassword.value = true
+  await nextTick()
+  newPasswordInput.value?.focus()
+}
+
+function closePasswordForm() {
+  changingPassword.value = false
+  newPassword.value = ''
+  newPasswordAgain.value = ''
+  passwordError.value = null
+  repeatField.value?.reset()
+}
+
+async function savePassword() {
+  if (newPasswordAgain.value !== newPassword.value) repeatField.value?.reveal()
+  if (!canSavePassword.value) return
+  savingPassword.value = true
+  passwordError.value = null
+  try {
+    await setNewPassword(newPassword.value)
+    closePasswordForm()
+    toast.show('Contraseña cambiada')
+  } catch (e) {
+    passwordError.value = friendlyError(e)
+  } finally {
+    savingPassword.value = false
+  }
+}
+
 /** The group store hears the sign-out and starts over; App.vue then shows the sign-in screen. */
 async function logOut() {
   const n = list.pendingWrites
@@ -268,6 +314,34 @@ async function logOut() {
     </div>
     <p class="muted note">Ven y cambian lo mismo que tú, pero no pueden borrar nada ni cambiar tus grupos.</p>
 
+    <h2 class="section-title"><span>Contraseña</span></h2>
+    <form v-if="changingPassword" class="panel password" @submit.prevent="savePassword">
+      <label class="label">
+        Contraseña nueva
+        <input
+          ref="newPasswordInput"
+          v-model="newPassword"
+          class="field"
+          type="password"
+          autocomplete="new-password"
+          :minlength="MIN_PASSWORD"
+        />
+        <span class="muted hint">Al menos {{ MIN_PASSWORD }} caracteres</span>
+      </label>
+      <RepeatPasswordField ref="repeatField" v-model="newPasswordAgain" :password="newPassword" />
+      <p v-if="passwordError" class="form-error" role="alert">{{ passwordError }}</p>
+      <div class="password-actions">
+        <button type="button" class="btn btn-ghost" :disabled="savingPassword" @click="closePasswordForm">Cancelar</button>
+        <button type="submit" class="btn btn-primary" :disabled="!canSavePassword">
+          {{ savingPassword ? 'Guardando…' : 'Guardar contraseña' }}
+        </button>
+      </div>
+    </form>
+    <div v-else class="panel">
+      <button type="button" class="btn btn-ghost" @click="openPasswordForm">Cambiar contraseña</button>
+    </div>
+    <p class="muted note">La próxima vez que entres, usa la nueva.</p>
+
     <div class="logout">
       <button type="button" class="btn btn-ghost btn-block" :disabled="leaving" @click="logOut">
         <AppIcon name="logout" :size="20" />
@@ -383,6 +457,22 @@ async function logOut() {
   text-align: left;
   overflow-wrap: anywhere;
   user-select: text;
+}
+
+.password {
+  flex-direction: column;
+  gap: 16px;
+}
+
+.hint {
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.password-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
 }
 
 .logout {
