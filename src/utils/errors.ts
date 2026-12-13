@@ -6,8 +6,9 @@ export function friendlyError(error: unknown): string {
   if (/invalid login credentials/i.test(message)) return 'Email o contraseña incorrectos.'
   if (/email not confirmed/i.test(message)) return 'Antes de entrar, confirma tu email con el enlace que te enviamos.'
   if (/already registered|already been registered|already exists/i.test(message)) return 'Ya hay una cuenta con ese email. Prueba a entrar.'
-  if (/password should be|weak password|password.*characters/i.test(message)) return 'La contraseña es demasiado corta: usa al menos 8 caracteres.'
+  // Before the "too short" one: Supabase says "New password should be different from the old password."
   if (/same.*password|different from the old/i.test(message)) return 'La nueva contraseña tiene que ser distinta de la anterior.'
+  if (/password should be|weak password|password.*characters/i.test(message)) return 'La contraseña es demasiado corta: usa al menos 8 caracteres.'
   if (/invalid.*email|unable to validate email/i.test(message)) return 'Ese email no parece válido.'
   if (/rate limit|too many|security purposes/i.test(message)) return 'Demasiados intentos seguidos. Espera un poco y vuelve a probar.'
   if (/auth session missing|jwt expired|refresh token/i.test(message)) return 'Tu sesión ha caducado. Vuelve a entrar.'

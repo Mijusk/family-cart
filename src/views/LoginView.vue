@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
+import RepeatPasswordField from '@/components/RepeatPasswordField.vue'
 import { sendPasswordReset, signIn, signUp } from '@/lib/auth'
 import { useGroupStore } from '@/stores/group'
 import { friendlyError } from '@/utils/errors'
@@ -19,6 +20,9 @@ const mode = ref<Mode>('login')
 const name = ref('')
 const email = ref('')
 const password = ref('')
+/** Sign-up only: the password typed a second time, so a typo can't lock you out of a new account. */
+const passwordAgain = ref('')
+const repeatField = useTemplateRef<InstanceType<typeof RepeatPasswordField>>('repeatField')
 const saving = ref(false)
 const error = ref<string | null>(null)
 /** Shown instead of the form once an email has been sent (confirmation or password reset). */
@@ -33,10 +37,12 @@ const redirect = computed(() => {
 })
 const comingFromInvite = computed(() => redirect.value.startsWith('/unirse/'))
 
+const passwordsDiffer = computed(() => mode.value === 'signup' && passwordAgain.value !== password.value)
+
 const canSubmit = computed(() => {
   if (saving.value || !email.value.trim()) return false
   if (mode.value === 'forgot') return true
-  if (mode.value === 'signup' && !name.value.trim()) return false
+  if (mode.value === 'signup' && (!name.value.trim() || passwordsDiffer.value)) return false
   return password.value.length >= (mode.value === 'signup' ? MIN_PASSWORD : 1)
 })
 
@@ -44,6 +50,8 @@ async function switchTo(next: Mode) {
   mode.value = next
   error.value = null
   password.value = ''
+  passwordAgain.value = ''
+  repeatField.value?.reset()
   await nextTick()
   ;(next === 'signup' ? nameInput.value : emailInput.value)?.focus()
 }
@@ -54,6 +62,8 @@ async function enter() {
 }
 
 async function submit() {
+  // Enter pressed with the repeat field still focused: show why nothing happens.
+  if (passwordsDiffer.value) repeatField.value?.reveal()
   if (!canSubmit.value) return
   saving.value = true
   error.value = null
@@ -152,6 +162,7 @@ function backToLogin() {
         />
         <span v-if="mode === 'signup'" class="muted hint">Al menos {{ MIN_PASSWORD }} caracteres</span>
       </label>
+      <RepeatPasswordField v-if="mode === 'signup'" ref="repeatField" v-model="passwordAgain" :password="password" />
 
       <p v-if="error" class="form-error" role="alert">{{ error }}</p>
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
+import RepeatPasswordField from '@/components/RepeatPasswordField.vue'
 import { setNewPassword } from '@/lib/auth'
 import { useGroupStore } from '@/stores/group'
 import { useToastStore } from '@/stores/toast'
@@ -15,12 +16,17 @@ const toast = useToastStore()
 const router = useRouter()
 
 const password = ref('')
+const passwordAgain = ref('')
+const repeatField = useTemplateRef<InstanceType<typeof RepeatPasswordField>>('repeatField')
 const saving = ref(false)
 const error = ref<string | null>(null)
 const hasSession = computed(() => groupStore.status !== 'signed-out')
-const canSubmit = computed(() => password.value.length >= MIN_PASSWORD && !saving.value)
+const canSubmit = computed(
+  () => password.value.length >= MIN_PASSWORD && passwordAgain.value === password.value && !saving.value,
+)
 
 async function submit() {
+  if (passwordAgain.value !== password.value) repeatField.value?.reveal()
   if (!canSubmit.value) return
   saving.value = true
   error.value = null
@@ -56,6 +62,7 @@ async function submit() {
         />
         <span class="muted hint">Al menos {{ MIN_PASSWORD }} caracteres</span>
       </label>
+      <RepeatPasswordField ref="repeatField" v-model="passwordAgain" :password="password" />
       <p v-if="error" class="form-error" role="alert">{{ error }}</p>
       <button type="submit" class="btn btn-primary btn-block" :disabled="!canSubmit">
         {{ saving ? 'Guardando…' : 'Guardar contraseña' }}
