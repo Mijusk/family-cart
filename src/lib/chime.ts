@@ -1,7 +1,9 @@
-// A soft chime made on the device with Web Audio (no sound files): a pure tone with a faint octave
-// above, a gentle start and a long fade, quiet. Meant to be heard many times in a row without
-// tiring (Estiramientos, each new stretch; Luis, 14-dic). Browsers only let sound start after a
-// tap, so `unlock()` goes in the tap that starts the session.
+// A soft chime made on the device with Web Audio (no sound files), like a small singing bowl: a
+// low round tone with faint inharmonic partials and a second voice a hair off, which gives it a
+// slow shimmer, and a long fade. Quiet. Meant to be heard many times in a row without tiring
+// (Estiramientos, each new stretch). Luis chose it on 14-dic among ten («Cuenco», the more
+// ambient one). Browsers only let sound start after a tap, so `unlockChime()` goes in the tap
+// that starts the session.
 
 let ctx: AudioContext | null = null
 
@@ -23,20 +25,24 @@ export function unlockChime() {
   if (c?.state === 'suspended') void c.resume().catch(() => {})
 }
 
-/** One soft note at `freq` Hz, starting `delay` seconds from now. */
-function note(c: AudioContext, freq: number, delay: number, volume: number) {
+/** Partials of the bowl: [multiple of the tone, share of its volume]. */
+type Partials = readonly (readonly [number, number])[]
+const BOWL: Partials = [
+  [1, 1],
+  [2.76, 0.12],
+  [5.4, 0.04],
+]
+const PURE: Partials = [[1, 1]]
+
+/** One voice at `freq` Hz, `delay` seconds from now: a gentle start and a long fade. */
+function voice(c: AudioContext, freq: number, delay: number, volume: number, seconds: number, partials: Partials) {
   const at = c.currentTime + delay
   const out = c.createGain()
   out.gain.setValueAtTime(0.0001, at)
   out.gain.exponentialRampToValueAtTime(volume, at + 0.03)
-  out.gain.exponentialRampToValueAtTime(0.0001, at + 1.8)
+  out.gain.exponentialRampToValueAtTime(0.0001, at + seconds)
   out.connect(c.destination)
-
-  // The tone and, much quieter, its octave: round like a small bell, nothing sharp.
-  for (const [mult, share] of [
-    [1, 1],
-    [2, 0.18],
-  ] as const) {
+  for (const [mult, share] of partials) {
     const osc = c.createOscillator()
     const g = c.createGain()
     osc.type = 'sine'
@@ -44,21 +50,27 @@ function note(c: AudioContext, freq: number, delay: number, volume: number) {
     g.gain.value = share
     osc.connect(g).connect(out)
     osc.start(at)
-    osc.stop(at + 1.9)
+    osc.stop(at + seconds + 0.1)
   }
 }
 
-/** The change chime: one note. */
+/** A bowl struck at `freq`: the main voice and one 1.5 Hz above, for the shimmer. */
+function bowl(c: AudioContext, freq: number, delay: number, volume: number) {
+  voice(c, freq, delay, volume, 3, BOWL)
+  voice(c, freq + 1.5, delay, volume * 0.57, 3, PURE)
+}
+
+/** The change chime: one bowl. */
 export function playChime() {
   const c = context()
   if (!c || c.state !== 'running') return
-  note(c, 659.25, 0, 0.06) // E5
+  bowl(c, 330, 0, 0.07)
 }
 
-/** The end: two notes going up, just as soft. */
+/** The end: the bowl and then its fifth, just as soft. */
 export function playDoneChime() {
   const c = context()
   if (!c || c.state !== 'running') return
-  note(c, 659.25, 0, 0.055) // E5
-  note(c, 987.77, 0.22, 0.045) // B5
+  bowl(c, 330, 0, 0.065)
+  bowl(c, 495, 0.45, 0.05)
 }
