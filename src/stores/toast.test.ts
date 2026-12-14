@@ -8,7 +8,7 @@ describe('toast', () => {
     vi.useFakeTimers()
   })
 
-  it('shows an error in red for longer than a normal message', () => {
+  it('shows an error for 4 seconds, a normal message for 5', () => {
     const toast = useToastStore()
     toast.show('Evento guardado')
     expect(toast.current?.kind).toBe('info')
@@ -17,9 +17,9 @@ describe('toast', () => {
 
     toast.error('Ponle un título al evento.')
     expect(toast.current).toMatchObject({ kind: 'error', message: 'Ponle un título al evento.' })
-    vi.advanceTimersByTime(5000)
+    vi.advanceTimersByTime(3999)
     expect(toast.current?.kind).toBe('error')
-    vi.advanceTimersByTime(3000)
+    vi.advanceTimersByTime(1)
     expect(toast.current).toBeNull()
   })
 

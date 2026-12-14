@@ -50,17 +50,26 @@ const toast = useToastStore()
   pointer-events: auto;
 }
 
+/* An error is light, not alarming (Luis, 14-dic): dark text on white, only the sign in red. */
 .toast.error {
   padding-left: 12px;
-  background: var(--late);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 12px 28px -12px rgb(31 45 36 / 0.35);
 }
 
 .toast.error .undo {
-  color: #fff;
+  color: var(--primary);
+}
+
+.toast.error .undo:hover {
+  background: var(--primary-soft);
 }
 
 .alert-icon {
   flex-shrink: 0;
+  color: var(--late);
 }
 
 .message {
