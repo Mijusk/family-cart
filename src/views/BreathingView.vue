@@ -5,6 +5,7 @@ import AppIcon, { type IconName } from '@/components/AppIcon.vue'
 import { CATEGORIES, SAFETY, categoryById, exercisesOf, secondsText, type BreathCategory } from '@/lib/breathing'
 import { pushState, type PushState } from '@/lib/push'
 import { supabase } from '@/lib/supabase'
+import { goBack } from '@/router/back'
 import { useGroupStore } from '@/stores/group'
 import { useToastStore } from '@/stores/toast'
 import { friendlyError } from '@/utils/errors'
@@ -64,6 +65,7 @@ function onTimeChange() {
 <template>
   <div class="page" :class="`tone-${category.id}`">
     <header class="page-header">
+      <button type="button" class="back-link" @click="goBack('/ejercicios')"><AppIcon name="back" :size="18" /> Ejercicios</button>
       <p class="eyebrow">Respiración</p>
       <h1 class="display-title">Respira con calma</h1>
       <p class="muted">Ejercicios suaves y guiados, sin aguantar el aire. Elige para qué los quieres.</p>

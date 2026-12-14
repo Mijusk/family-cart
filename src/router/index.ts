@@ -127,7 +127,25 @@ export const router = createRouter({
       component: () => import('@/views/NotificationsView.vue'),
     },
     {
-      // In the menu (AppMenu): breathing exercises by kind, ?tipo=relax|sport|speech.
+      // In the menu (AppMenu): Respiración and Estiramientos under one entry.
+      path: '/ejercicios',
+      name: 'exercises',
+      component: () => import('@/views/ExercisesView.vue'),
+    },
+    {
+      // In the menu (AppMenu): habits and «propósitos» to tick day by day. Docs: docs/habitos.md.
+      path: '/habitos',
+      name: 'habits',
+      component: () => import('@/views/HabitsView.vue'),
+    },
+    {
+      // A month's summary of the habits, ?mes=2026-11 (this month without it), to share.
+      path: '/habitos/resumen',
+      name: 'habits-summary',
+      component: () => import('@/views/HabitsSummaryView.vue'),
+    },
+    {
+      // Inside Ejercicios: breathing exercises by kind, ?tipo=relax|sport|speech.
       path: '/respiracion',
       name: 'breathing',
       component: () => import('@/views/BreathingView.vue'),

@@ -6,7 +6,7 @@ llama **Family-App** (el repo sigue siendo `family-cart`).
 
 **Antes de tocar nada del calendario, lee `docs/calendario.md`**: diseño completo,
 decisiones tomadas con Luis y plan de PRs (§12). Las tareas, en `docs/tareas.md`; las
-notificaciones (Web Push), en `docs/notificaciones.md`; la sección Respiración, en `docs/respiracion.md`; Estiramientos, en `docs/estiramientos.md`; el conector para chats de IA (MCP + OAuth),
+notificaciones (Web Push), en `docs/notificaciones.md`; la sección Respiración, en `docs/respiracion.md`; Estiramientos, en `docs/estiramientos.md`; Hábitos, en `docs/habitos.md`; el conector para chats de IA (MCP + OAuth),
 en `docs/ia.md`; el asistente dentro de la app (chat con la API de Claude), en `docs/asistente.md`.
 
 ## Stack
@@ -48,6 +48,10 @@ en `docs/ia.md`; el asistente dentro de la app (chat con la API de Claude), en `
   `src/lib/stretching.ts`). El tiempo elegido se guarda en el dispositivo. Racha por persona con
   comodín semanal: `stretch_sessions` (solo la RPC `log_stretch_session` escribe; la leen los del
   mismo grupo, página Rachas al tocar el fuego del header) y el cálculo en `src/lib/streak.ts`.
+- Ejercicios (`/ejercicios`, en el menú) agrupa Respiración y Estiramientos.
+- Hábitos y propósitos (`docs/habitos.md`), en el menú: `habits` y `habit_checks`, privados de cada
+  persona (RLS); se marca hoy o ayer. Rachas y resumen del mes en `src/lib/habits.ts`; el resumen se
+  comparte por WhatsApp desde la app.
 - Cambios de estado delicados van por RPC (`create_group`, `approve_member`,
   `set_member_role`, `claim_profile`…), no por update directo.
 - Apps de IA conectadas (`docs/ia.md`): Supabase Auth hace de servidor OAuth 2.1 (pantalla de permiso
