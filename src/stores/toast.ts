@@ -4,7 +4,7 @@ import { defineStore } from 'pinia'
 export interface Toast {
   id: number
   message: string
-  /** 'error' when something went wrong or is missing: red, stays longer, read out at once. */
+  /** 'error' when something went wrong or is missing: a red warning sign, read out at once. */
   kind: 'info' | 'error'
   undo?: () => void
   /** Runs when the toast goes away without being undone (timeout, OK, or replaced by another). */
@@ -12,8 +12,8 @@ export interface Toast {
 }
 
 const DURATION_MS = 5000
-/** Errors stay longer: they usually say what to do next. */
-const ERROR_DURATION_MS = 8000
+/** Errors are short and to the point (Luis, 14-dic: 4 s is enough). */
+const ERROR_DURATION_MS = 4000
 
 export const useToastStore = defineStore('toast', () => {
   const current = ref<Toast | null>(null)
