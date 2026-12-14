@@ -75,7 +75,7 @@ async function openHistory() {
   try {
     history.value = await calendar.loadHistory(eventId.value)
   } catch (e) {
-    toast.show(friendlyError(e))
+    toast.error(friendlyError(e))
   } finally {
     loadingHistory.value = false
   }
@@ -125,10 +125,10 @@ async function remove(scope: 'day' | 'series') {
       scope === 'day' ? await calendar.cancelOccurrence(eventId.value, seriesDate.value) : await calendar.deleteEvent(eventId.value)
     goBack()
     toast.show(scope === 'day' ? `«${title}» quitado de este día` : `«${title}» enviado a la papelera`, () => {
-      undo().catch((e) => toast.show(friendlyError(e)))
+      undo().catch((e) => toast.error(friendlyError(e)))
     })
   } catch (e) {
-    toast.show(friendlyError(e))
+    toast.error(friendlyError(e))
   } finally {
     busy.value = false
   }

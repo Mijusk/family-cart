@@ -113,7 +113,7 @@ function add() {
   store.addTask(listId, title.slice(0, 120), mine ? { assignees: [groupStore.me!.id] } : {}).catch((e) => {
     // Back in the box to try again, unless the next one is already being written.
     if (!newTitle.value) newTitle.value = title
-    toast.show(friendlyError(e))
+    toast.error(friendlyError(e))
   })
   newTitle.value = ''
   titleInput.value?.focus()
@@ -127,16 +127,16 @@ function toggle(task: Task) {
     () => {
       if (done) {
         toast.show(`«${task.title}» hecha`, () => {
-          store.setDone(task.id, false).catch((e) => toast.show(friendlyError(e)))
+          store.setDone(task.id, false).catch((e) => toast.error(friendlyError(e)))
         })
       }
     },
-    (e) => toast.show(friendlyError(e)),
+    (e) => toast.error(friendlyError(e)),
   )
 }
 
 function move(id: string, beforeId: string | null, afterId: string | null) {
-  store.moveTask(id, beforeId, afterId).catch((e) => toast.show(friendlyError(e)))
+  store.moveTask(id, beforeId, afterId).catch((e) => toast.error(friendlyError(e)))
 }
 </script>
 

@@ -50,7 +50,7 @@ async function saveReminder(at: string | null) {
     groupStore.me = { ...me, breathingReminderTime: at }
     toast.show(at ? `Te lo recordaremos cada día a las ${at}` : 'Recordatorio quitado')
   } catch (e) {
-    toast.show(friendlyError(e))
+    toast.error(friendlyError(e))
   } finally {
     saving.value = false
   }

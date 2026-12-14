@@ -53,7 +53,7 @@ async function act(item: TrashItem, action: () => Promise<unknown>, done: string
     toast.show(done)
     await refresh()
   } catch (e) {
-    toast.show(friendlyError(e))
+    toast.error(friendlyError(e))
   } finally {
     busy.value = null
   }

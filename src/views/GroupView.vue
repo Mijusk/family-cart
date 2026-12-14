@@ -32,7 +32,7 @@ async function act(key: string, action: () => Promise<unknown>, done?: string) {
     await action()
     if (done) toast.show(done)
   } catch (e) {
-    toast.show(friendlyError(e))
+    toast.error(friendlyError(e))
   } finally {
     busy.value = null
   }
@@ -107,7 +107,7 @@ async function copy() {
     await navigator.clipboard.writeText(groupStore.inviteUrl)
     toast.show('Enlace copiado')
   } catch {
-    toast.show('No se pudo copiar: mantén pulsado el enlace')
+    toast.error('No se pudo copiar: mantén pulsado el enlace')
   }
 }
 
@@ -125,7 +125,7 @@ function toggleSection(section: 'shopping' | 'calendar' | 'tasks') {
   else if (section === 'calendar') next.calendarEnabled = !next.calendarEnabled
   else next.tasksEnabled = !next.tasksEnabled
   if (!next.shoppingEnabled && !next.calendarEnabled && !next.tasksEnabled) {
-    toast.show('El grupo necesita al menos una sección activa')
+    toast.error('El grupo necesita al menos una sección activa')
     return
   }
   void act(`section:${section}`, () => groupStore.updateGroup(next))
@@ -168,7 +168,7 @@ async function leave() {
     toast.show(`Has salido de ${name}`)
     await router.replace(groupStore.status === 'no-group' ? { name: 'welcome' } : '/')
   } catch (e) {
-    toast.show(friendlyError(e))
+    toast.error(friendlyError(e))
   } finally {
     leaving.value = false
   }

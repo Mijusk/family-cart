@@ -52,7 +52,7 @@ async function save(change: TaskChange) {
   try {
     await store.updateTask(id, change)
   } catch (e) {
-    toast.show(friendlyError(e))
+    toast.error(friendlyError(e))
     // What was written stays in its field, to try again on leaving it.
     await nextTick()
     if (task.value?.id !== id || editingText.value) return
@@ -129,7 +129,7 @@ const due = computed(() => (task.value ? dueLabel(task.value, today.value) : nul
 
 function toggleDone() {
   if (!task.value) return
-  store.setDone(task.value.id, !task.value.doneAt).catch((e) => toast.show(friendlyError(e)))
+  store.setDone(task.value.id, !task.value.doneAt).catch((e) => toast.error(friendlyError(e)))
 }
 
 const deleting = ref(false)
@@ -141,10 +141,10 @@ async function remove() {
     const undo = await store.deleteTask(task.value.id)
     back()
     toast.show(`«${name}» borrada`, () => {
-      undo().catch((e) => toast.show(friendlyError(e)))
+      undo().catch((e) => toast.error(friendlyError(e)))
     })
   } catch (e) {
-    toast.show(friendlyError(e))
+    toast.error(friendlyError(e))
   } finally {
     deleting.value = false
   }
