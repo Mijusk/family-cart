@@ -23,6 +23,8 @@ watch(
   { immediate: true },
 )
 const menuOpen = ref(false)
+/** People asking to join wait in Grupo, inside the menu: a dot on the menu button says so. */
+const joinRequests = computed(() => (groupStore.isAdmin ? groupStore.pendingMembers.length : 0))
 
 // The greeting follows the clock with the app open.
 const now = ref(new Date())
@@ -63,8 +65,16 @@ const streakLabel = computed(() => {
         <AppIcon name="bell" />
         <span v-if="inbox.unreadCount" class="badge" aria-hidden="true">{{ inbox.unreadCount > 9 ? '9+' : inbox.unreadCount }}</span>
       </RouterLink>
-      <button type="button" class="icon-btn" aria-label="Menú" :aria-expanded="menuOpen" aria-controls="app-menu" @click="menuOpen = true">
+      <button
+        type="button"
+        class="icon-btn menu-btn"
+        :aria-label="joinRequests ? 'Menú, alguien quiere unirse al grupo' : 'Menú'"
+        :aria-expanded="menuOpen"
+        aria-controls="app-menu"
+        @click="menuOpen = true"
+      >
         <AppIcon name="menu" />
+        <span v-if="joinRequests" class="dot" aria-hidden="true" />
       </button>
     </div>
     <AppMenu v-model:open="menuOpen" />
@@ -122,8 +132,20 @@ const streakLabel = computed(() => {
   color: #c2581c;
 }
 
-.bell {
+.bell,
+.menu-btn {
   position: relative;
+}
+
+.dot {
+  position: absolute;
+  top: 9px;
+  right: 8px;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--late);
+  box-shadow: 0 0 0 2px var(--bg);
 }
 
 .badge {

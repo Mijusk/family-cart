@@ -20,30 +20,22 @@ function isActive(tab: { to: string; also?: string[] }): boolean {
 }
 const groupStore = useGroupStore()
 
-/** Only the sections this group uses, plus the group itself. */
+/** Only the sections this group uses. Grupo lives in the side menu (AppMenu) since 14-dic. */
 const tabs = computed(() => {
   const { shoppingEnabled, tasksEnabled, calendarEnabled } = groupStore.group
   const all: { to: string; label: string; icon: IconName; show: boolean; link?: string; also?: string[] }[] = [
     // Back to the view last used (Semana, a list…), not always the first one.
     { to: '/calendario', label: 'Calendario', icon: 'calendar', show: calendarEnabled, link: lastCalendarView.value },
-    // Compra and Tareas together (ListsTabs switches between them). Opens on Compra, the everyday one.
-    {
-      to: '/lista',
-      label: 'Listas',
-      icon: 'list',
-      show: shoppingEnabled || tasksEnabled,
-      link: shoppingEnabled ? '/lista' : lastTasksView.value,
-      also: ['/historial', '/tareas'],
-    },
-    { to: '/grupo', label: 'Grupo', icon: 'group', show: true },
+    { to: '/tareas', label: 'Tareas', icon: 'tasks', show: tasksEnabled, link: lastTasksView.value },
+    // Compra at the far right, under the thumb: it is what the family opens most.
+    { to: '/lista', label: 'Compra', icon: 'cart', show: shoppingEnabled, also: ['/historial'] },
   ]
   return all.filter((tab) => tab.show)
 })
 
-/** What's waiting in each tab: things to buy, and for admins, people asking to join. */
+/** What's waiting in each tab: things to buy. */
 const badges = computed<Record<string, number>>(() => ({
-  '/lista': groupStore.group.shoppingEnabled ? list.pendingItems.length : 0,
-  '/grupo': groupStore.isAdmin ? groupStore.pendingMembers.length : 0,
+  '/lista': list.pendingItems.length,
 }))
 </script>
 
