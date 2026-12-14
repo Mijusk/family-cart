@@ -18,6 +18,7 @@ import {
   routineById,
   type Routine,
 } from '@/lib/stretching'
+import { playChime, unlockChime } from '@/lib/chime'
 import { countsForStreak } from '@/lib/streak'
 import { goBack } from '@/router/back'
 import { useStretchingStore } from '@/stores/stretching'
@@ -59,6 +60,18 @@ watch(hold, (h) => {
   }
 })
 
+// ── Sound: a soft chime at each new stretch, on by default, on this device ──
+
+const SOUND_KEY = 'family-app:stretching:sound'
+const sound = ref(localStorage.getItem(SOUND_KEY) !== 'off')
+watch(sound, (on) => {
+  try {
+    localStorage.setItem(SOUND_KEY, on ? 'on' : 'off')
+  } catch {
+    // Private mode or full storage: back to on next time.
+  }
+})
+
 // ── The session ──────────────────────────────────────────────
 
 const plan = computed(() => (routine.value ? planOf(routine.value.stretches, hold.value) : []))
@@ -90,6 +103,15 @@ const kind = computed(() => moment.value?.segment.kind ?? null)
 const index = computed(() => moment.value?.segment.index ?? firstIndex.value)
 const stretch = computed(() => routine.value?.stretches[index.value])
 const upNext = computed(() => routine.value?.stretches[index.value + 1])
+
+// A stretch's time is up (its hold ends and the change to the next begins): one chime. The last
+// one's is in finish().
+watch(
+  () => (moment.value ? `${kind.value}:${index.value}` : ''),
+  (now, before) => {
+    if (sound.value && state.value === 'running' && before?.startsWith('hold:') && now.startsWith('change:')) playChime()
+  },
+)
 
 /** «El último se aguanta el doble», «Los de las muñecas y los muslos duran el doble»… */
 const longText = computed(() => {
@@ -123,12 +145,14 @@ function runFrom(seconds: number) {
 }
 
 function start() {
+  if (sound.value) unlockChime()
   state.value = 'running'
   runFrom(startAt.value)
   void keepAwake()
 }
 
 function resume() {
+  if (sound.value) unlockChime()
   state.value = 'running'
   runFrom(elapsed.value)
   void keepAwake()
@@ -142,6 +166,8 @@ function pause() {
 
 function finish() {
   cancelAnimationFrame(frame)
+  // Only when the last stretch's time runs out, not from «Terminar ahora».
+  if (sound.value && state.value === 'running' && !momentAt(plan.value, elapsed.value)) playChime()
   state.value = 'done'
   void letSleep()
   if (!counted.value && routine.value && countsForStreak(followed, total.value)) {
@@ -246,6 +272,9 @@ const counterText = computed(() => {
             </button>
           </div>
         </div>
+        <button type="button" class="choice sound" :aria-pressed="sound" @click="sound = !sound">
+          <AppIcon name="bell" :size="18" /> Sonido suave al acabar cada uno: {{ sound ? 'sí' : 'no' }}
+        </button>
         <p class="muted small">
           {{ routine.stretches.length }} estiramientos, unos {{ durationText(total) }} en total, con unos segundos para
           cambiar de postura entre uno y otro. {{ longText }}
@@ -305,6 +334,10 @@ const counterText = computed(() => {
 </template>
 
 <style scoped>
+.sound {
+  justify-self: start;
+}
+
 .session {
   min-height: 100dvh;
   display: flex;
