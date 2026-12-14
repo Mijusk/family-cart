@@ -26,8 +26,15 @@ const tabs = computed(() => {
   const all: { to: string; label: string; icon: IconName; show: boolean; link?: string; also?: string[] }[] = [
     // Back to the view last used (Semana, a list…), not always the first one.
     { to: '/calendario', label: 'Calendario', icon: 'calendar', show: calendarEnabled, link: lastCalendarView.value },
-    { to: '/tareas', label: 'Tareas', icon: 'tasks', show: tasksEnabled, link: lastTasksView.value },
-    { to: '/lista', label: 'Compra', icon: 'cart', show: shoppingEnabled, also: ['/historial'] },
+    // Compra and Tareas together (ListsTabs switches between them). Opens on Compra, the everyday one.
+    {
+      to: '/lista',
+      label: 'Listas',
+      icon: 'list',
+      show: shoppingEnabled || tasksEnabled,
+      link: shoppingEnabled ? '/lista' : lastTasksView.value,
+      also: ['/historial', '/tareas'],
+    },
     { to: '/grupo', label: 'Grupo', icon: 'group', show: true },
   ]
   return all.filter((tab) => tab.show)
@@ -35,7 +42,7 @@ const tabs = computed(() => {
 
 /** What's waiting in each tab: things to buy, and for admins, people asking to join. */
 const badges = computed<Record<string, number>>(() => ({
-  '/lista': list.pendingItems.length,
+  '/lista': groupStore.group.shoppingEnabled ? list.pendingItems.length : 0,
   '/grupo': groupStore.isAdmin ? groupStore.pendingMembers.length : 0,
 }))
 </script>
