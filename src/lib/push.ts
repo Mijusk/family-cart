@@ -1,4 +1,5 @@
 import type { NotificationKind } from '@/types'
+import { isIos, isStandalone } from './install'
 import { supabase } from './supabase'
 
 // Notifications on this device (Web Push). The service worker (public/sw.js) shows them; the
@@ -24,13 +25,6 @@ export const NOTIFICATION_KINDS: { kind: NotificationKind; label: string }[] = [
   { kind: 'join_request', label: 'Solicitudes para entrar en tus grupos' },
   { kind: 'member_approved', label: 'Cuando te aceptan en un grupo' },
 ]
-
-const isIos = () =>
-  /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
-
-/** Opened from the home screen icon, not from a browser tab. */
-const isStandalone = () =>
-  window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
 
 const supported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
 

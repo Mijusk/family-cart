@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import AppHeader from '@/components/AppHeader.vue'
 import BottomNav from '@/components/BottomNav.vue'
+import InstallBanner from '@/components/InstallBanner.vue'
 import OfflineBanner from '@/components/OfflineBanner.vue'
 import UndoToast from '@/components/UndoToast.vue'
 import { useOnResume } from '@/composables/resume'
@@ -152,6 +153,7 @@ async function retry() {
   <!-- Without the tab bar, --nav-height drops to 0 so docked buttons and toasts sit at the bottom edge. -->
   <div class="app" :class="{ 'no-nav': route.meta.hideNav || groupStore.status !== 'ready', 'nav-hidden': withChrome && navHidden }">
     <OfflineBanner v-if="groupStore.status === 'ready'" />
+    <InstallBanner v-if="withChrome" />
     <main class="column" :class="{ 'with-header': withChrome }">
       <AppHeader v-if="withChrome" />
       <!-- Screens that need a group never render without one (e.g. just after leaving the last group). -->
