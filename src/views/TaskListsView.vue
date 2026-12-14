@@ -78,7 +78,7 @@ async function act(key: string, action: () => Promise<unknown>, done?: string) {
     await action()
     if (done) toast.show(done)
   } catch (e) {
-    toast.show(friendlyError(e))
+    toast.error(friendlyError(e))
   } finally {
     busy.value = null
   }
@@ -97,7 +97,7 @@ function toggle(l: TaskList) {
 
 function save(l: TaskList) {
   const name = cleanDisplayName(editing.name)
-  if (!name) return toast.show('Ponle nombre a la lista.')
+  if (!name) return toast.error('Ponle nombre a la lista.')
   void act(`save:${l.id}`, () => store.renameList(l.id, name), 'Lista guardada')
 }
 
@@ -110,7 +110,7 @@ function remove(l: TaskList) {
     const undo = await store.deleteList(l.id)
     editing.id = null
     toast.show(`«${l.name}» enviada a la papelera`, () => {
-      undo().catch((e) => toast.show(friendlyError(e)))
+      undo().catch((e) => toast.error(friendlyError(e)))
     })
   })
 }

@@ -470,7 +470,7 @@ export const useListStore = defineStore('list', () => {
     console.error(error)
     const item = findItem(id)
     if (item?.photoPath === path) item.photoPath = previous
-    toast.show('No se pudo subir la foto.')
+    toast.error('No se pudo subir la foto.')
     return false
   }
 

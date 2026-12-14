@@ -77,7 +77,7 @@ async function act(key: string, action: () => Promise<unknown>, done?: string) {
     await action()
     if (done) toast.show(done)
   } catch (e) {
-    toast.show(friendlyError(e))
+    toast.error(friendlyError(e))
   } finally {
     busy.value = null
   }
@@ -96,7 +96,7 @@ function toggle(c: Calendar) {
 
 function save(c: Calendar) {
   const name = cleanDisplayName(editing.name)
-  if (!name) return toast.show('Ponle nombre a la carpeta.')
+  if (!name) return toast.error('Ponle nombre a la carpeta.')
   void act(`save:${c.id}`, async () => {
     await calendar.updateCalendar(c.id, { name, color: editing.color })
     editing.id = null
@@ -112,7 +112,7 @@ function remove(c: Calendar) {
     const undo = await calendar.deleteCalendar(c.id)
     editing.id = null
     toast.show(`«${c.name}» enviada a la papelera`, () => {
-      undo().catch((e) => toast.show(friendlyError(e)))
+      undo().catch((e) => toast.error(friendlyError(e)))
     })
   })
 }

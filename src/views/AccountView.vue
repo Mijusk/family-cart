@@ -41,7 +41,7 @@ async function saveName() {
     await groupStore.updatePerson(me.value.id, { displayName: cleanDisplayName(name.value) })
     toast.show('Nombre guardado')
   } catch (e) {
-    toast.show(friendlyError(e))
+    toast.error(friendlyError(e))
   } finally {
     saving.value = false
   }
@@ -52,7 +52,7 @@ async function pickColor(color: string) {
   try {
     await groupStore.updatePerson(me.value.id, { color })
   } catch (e) {
-    toast.show(friendlyError(e))
+    toast.error(friendlyError(e))
   }
 }
 
@@ -94,7 +94,7 @@ async function toggleKind(kind: NotificationKind) {
       mutedNotifications: muted.includes(kind) ? muted.filter((k) => k !== kind) : [...muted, kind],
     })
   } catch (e) {
-    toast.show(friendlyError(e))
+    toast.error(friendlyError(e))
   } finally {
     savingKinds.value = false
   }
@@ -123,7 +123,7 @@ async function revoke(clientId: string, name: string) {
     grants.value = grants.value?.filter((g) => g.clientId !== clientId) ?? null
     toast.show(`${name} ya no puede usar tu Family-App`)
   } catch (e) {
-    toast.show(friendlyError(e))
+    toast.error(friendlyError(e))
   } finally {
     revoking.value = null
   }
@@ -134,7 +134,7 @@ async function copyConnectorUrl() {
     await navigator.clipboard.writeText(connectorUrl)
     toast.show('Dirección copiada')
   } catch {
-    toast.show('No se pudo copiar. Mantén pulsada la dirección para copiarla.')
+    toast.error('No se pudo copiar. Mantén pulsada la dirección para copiarla.')
   }
 }
 
@@ -195,7 +195,7 @@ async function logOut() {
   try {
     await signOut()
   } catch (e) {
-    toast.show(friendlyError(e))
+    toast.error(friendlyError(e))
     leaving.value = false
   }
 }

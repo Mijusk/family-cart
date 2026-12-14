@@ -43,7 +43,7 @@ async function onPick(event: Event) {
     model.value = await shrinkPhoto(file)
   } catch (error) {
     console.error(error)
-    toast.show('No se pudo leer la foto. Prueba con otra.')
+    toast.error('No se pudo leer la foto. Prueba con otra.')
   } finally {
     busy.value = false
   }

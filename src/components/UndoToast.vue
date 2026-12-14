@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useToastStore } from '@/stores/toast'
+import AppIcon from './AppIcon.vue'
 
 const toast = useToastStore()
 </script>
@@ -7,7 +8,14 @@ const toast = useToastStore()
 <template>
   <div class="toast-region" aria-live="polite">
     <Transition name="toast">
-      <div v-if="toast.current" :key="toast.current.id" class="toast">
+      <div
+        v-if="toast.current"
+        :key="toast.current.id"
+        class="toast"
+        :class="toast.current.kind"
+        :role="toast.current.kind === 'error' ? 'alert' : undefined"
+      >
+        <AppIcon v-if="toast.current.kind === 'error'" name="alert" :size="20" class="alert-icon" />
         <span class="message">{{ toast.current.message }}</span>
         <button v-if="toast.current.undo" type="button" class="undo" @click="toast.runUndo">Deshacer</button>
         <button v-else type="button" class="undo" aria-label="Cerrar aviso" @click="toast.dismiss">OK</button>
@@ -42,6 +50,19 @@ const toast = useToastStore()
   pointer-events: auto;
 }
 
+.toast.error {
+  padding-left: 12px;
+  background: var(--late);
+}
+
+.toast.error .undo {
+  color: #fff;
+}
+
+.alert-icon {
+  flex-shrink: 0;
+}
+
 .message {
   flex: 1;
   font-weight: 500;
@@ -49,8 +70,8 @@ const toast = useToastStore()
   margin-block: 6px;
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
   overflow: hidden;
 }
 

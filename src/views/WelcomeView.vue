@@ -130,7 +130,7 @@ async function cancelRequest(groupId: string, name: string) {
     await groupStore.cancelRequest(groupId)
     toast.show(`Has retirado tu solicitud a ${name}`)
   } catch (e) {
-    toast.show(friendlyError(e))
+    toast.error(friendlyError(e))
   } finally {
     cancelling.value = null
   }

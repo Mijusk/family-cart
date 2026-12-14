@@ -149,7 +149,7 @@ async function copy() {
     await navigator.clipboard.writeText(text.value)
     toast.show('Copiado: pégalo en el chat')
   } catch {
-    toast.show('No se pudo copiar: abre el texto de abajo y cópialo a mano')
+    toast.error('No se pudo copiar: abre el texto de abajo y cópialo a mano')
   }
 }
 

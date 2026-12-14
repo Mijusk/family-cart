@@ -340,7 +340,7 @@ function validate(): string | null {
 
 /** What the whole event needs besides its times. */
 function validateRest(): string | null {
-  if (form.calendarId === NEW_FOLDER && !form.newFolderName.trim()) return 'Ponle nombre a la carpeta nueva.'
+  if (form.calendarId === NEW_FOLDER && !form.newFolderName.trim()) return 'Elige una carpeta o ponle nombre a la nueva.'
   if (Number.isNaN(reminderMinutes.value)) return 'El aviso puede ser como mucho 30 días antes.'
   if ((form.repeat === 'weekly' || form.repeat === 'biweekly') && !form.weekdays.length)
     return 'Elige al menos un día de la semana.'
@@ -353,7 +353,9 @@ const trimOrNull = (s: string) => s.trim() || null
 
 async function save() {
   error.value = validate()
-  if (error.value || saving.value) return
+  // The form is long: the line under it may be out of sight, so the toast says it too.
+  if (error.value) return toast.error(error.value)
+  if (saving.value) return
   saving.value = true
   const shown = {
     title: cleanDisplayName(form.title),
@@ -406,6 +408,7 @@ async function save() {
     }
   } catch (e) {
     error.value = friendlyError(e)
+    toast.error(error.value)
   } finally {
     saving.value = false
   }
@@ -442,7 +445,7 @@ function cancel() {
     <p v-else-if="!ready" class="state muted">Cargando…</p>
     <div v-else-if="notFound" class="state">
       <p class="muted">Este evento ya no existe o no lo puedes ver.</p>
-      <RouterLink :to="{ name: 'calendar' }" class="btn btn-ghost">Ir al calendario</RouterLink>
+      <RouterLink :to="{ name: 'calendar-week' }" class="btn btn-ghost">Ir al calendario</RouterLink>
     </div>
 
     <form v-else class="form" novalidate @submit.prevent="save">
