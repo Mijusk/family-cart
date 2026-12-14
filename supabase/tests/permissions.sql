@@ -568,6 +568,24 @@ select tests.as_user('lucia@ejemplo.com');
 select tests.check('streak: a pending request sees nobody''s', not exists (select 1 from stretch_sessions));
 select tests.as_user('daniel@ejemplo.com');
 
+-- ── Assistant: a daily limit of messages per person ──
+select tests.check('assistant: the first message leaves 59', start_assistant_request() = 59);
+select tests.check('assistant: the second leaves 58', start_assistant_request() = 58);
+select tests.expect_error('assistant: nobody reads the count', $$select * from assistant_requests$$, 'permission denied');
+select tests.expect_error('assistant: nor writes it directly',
+  $$insert into assistant_requests (person_id) values (my_person_id())$$, 'permission denied');
+reset role;
+insert into assistant_requests (person_id, created_at)
+  select (select id from people where user_id = '00000000-0000-4000-8000-0000000000c2'), now() - interval '1 hour'
+    from generate_series(1, 58);
+insert into assistant_requests (person_id, created_at)
+  values ((select id from people where user_id = '00000000-0000-4000-8000-0000000000c1'), now() - interval '25 hours');
+set role authenticated;
+select tests.expect_error('assistant: the 61st in a day is refused', $$select start_assistant_request()$$, 'assistant daily limit');
+select tests.as_user('marta@ejemplo.com');
+select tests.check('assistant: each person has their own count, and yesterday doesn''t count', start_assistant_request() = 59);
+select tests.as_user('daniel@ejemplo.com');
+
 -- ── Connected AI apps (OAuth tokens): only what the mcp function uses ──
 reset role;
 -- An OAuth session of Marta's, as Supabase Auth leaves it when she allows an app.
@@ -649,6 +667,8 @@ select tests.api('POST', 'rpc/set_breathing_reminder');
 select tests.expect_error('ai: cannot set the reminder to breathe', $$select public.check_api_request()$$, 'not allowed for connected apps');
 select tests.api('POST', 'rpc/log_stretch_session');
 select tests.expect_error('ai: cannot fill in the stretching streak', $$select public.check_api_request()$$, 'not allowed for connected apps');
+select tests.api('POST', 'rpc/start_assistant_request');
+select tests.expect_error('ai: cannot spend the in-app assistant''s messages', $$select public.check_api_request()$$, 'not allowed for connected apps');
 select tests.api('GET', 'stretch_sessions');
 select tests.expect_error('ai: cannot read the stretching streak', $$select public.check_api_request()$$, 'not allowed for connected apps');
 select tests.api('GET', 'event_history');

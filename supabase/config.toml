@@ -392,6 +392,9 @@ deno_version = 2
 [functions.mcp]
 verify_jwt = false
 
+[functions.assistant]
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 54327

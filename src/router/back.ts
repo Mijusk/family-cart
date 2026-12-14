@@ -13,8 +13,10 @@ export const lastCalendarView = ref<string>('/calendario')
 export const lastTasksView = ref<string>('/tareas')
 
 router.afterEach((to) => {
-  if (CALENDAR_VIEWS.includes(String(to.name))) lastCalendarView.value = to.fullPath
-  if (to.name === 'tasks') lastTasksView.value = to.fullPath
+  // Without the assistant's #asistente: the tab goes back to the screen, not to the chat.
+  const path = to.fullPath.replace(/#.*$/, '')
+  if (CALENDAR_VIEWS.includes(String(to.name))) lastCalendarView.value = path
+  if (to.name === 'tasks') lastTasksView.value = path
 })
 
 /**

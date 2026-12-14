@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useGroupStore } from '@/stores/group'
 import { lastCalendarView, lastTasksView } from '@/router/back'
+import { useAssistantStore } from '@/stores/assistant'
 import { useListStore } from '@/stores/list'
 import AppIcon, { type IconName } from './AppIcon.vue'
 
@@ -10,6 +11,7 @@ import AppIcon, { type IconName } from './AppIcon.vue'
 defineProps<{ hidden?: boolean }>()
 
 const list = useListStore()
+const assistant = useAssistantStore()
 const route = useRoute()
 
 /** Tabs stay lit on their inner screens (the history of Compra, an event of the calendar). */
@@ -24,8 +26,15 @@ const tabs = computed(() => {
   const all: { to: string; label: string; icon: IconName; show: boolean; link?: string; also?: string[] }[] = [
     // Back to the view last used (Semana, a list…), not always the first one.
     { to: '/calendario', label: 'Calendario', icon: 'calendar', show: calendarEnabled, link: lastCalendarView.value },
-    { to: '/tareas', label: 'Tareas', icon: 'tasks', show: tasksEnabled, link: lastTasksView.value },
-    { to: '/lista', label: 'Compra', icon: 'cart', show: shoppingEnabled, also: ['/historial'] },
+    // Compra and Tareas together (ListsTabs switches between them). Opens on Compra, the everyday one.
+    {
+      to: '/lista',
+      label: 'Listas',
+      icon: 'list',
+      show: shoppingEnabled || tasksEnabled,
+      link: shoppingEnabled ? '/lista' : lastTasksView.value,
+      also: ['/historial', '/tareas'],
+    },
     { to: '/grupo', label: 'Grupo', icon: 'group', show: true },
   ]
   return all.filter((tab) => tab.show)
@@ -33,13 +42,18 @@ const tabs = computed(() => {
 
 /** What's waiting in each tab: things to buy, and for admins, people asking to join. */
 const badges = computed<Record<string, number>>(() => ({
-  '/lista': list.pendingItems.length,
+  '/lista': groupStore.group.shoppingEnabled ? list.pendingItems.length : 0,
   '/grupo': groupStore.isAdmin ? groupStore.pendingMembers.length : 0,
 }))
 </script>
 
 <template>
-  <nav class="nav" :class="{ hidden }" aria-label="Secciones" :style="{ '--tabs': tabs.length }">
+  <nav class="nav" :class="{ hidden }" aria-label="Secciones" :style="{ '--tabs': tabs.length + 1 }">
+    <!-- The assistant first, at the bottom left: a chat that writes in the app (AssistantChat). -->
+    <button type="button" class="tab" :class="{ active: assistant.open }" @click="assistant.show()">
+      <span class="icon"><AppIcon name="spark" :size="24" /></span>
+      Asistente
+    </button>
     <RouterLink v-for="tab in tabs" :key="tab.to" :to="tab.link ?? tab.to" class="tab" :class="{ active: isActive(tab) }">
       <span class="icon">
         <AppIcon :name="tab.icon" :size="24" />

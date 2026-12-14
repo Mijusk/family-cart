@@ -436,6 +436,15 @@ a {
   gap: 12px;
 }
 
+/* Listas: the line under Compra | Tareas with that side's count and its link (Historial, Mis listas). */
+.section-row {
+  margin: -6px var(--gutter) 6px;
+}
+
+.section-row .muted {
+  margin: 0;
+}
+
 .header-link {
   display: inline-flex;
   align-items: center;

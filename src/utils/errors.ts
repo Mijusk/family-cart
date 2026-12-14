@@ -44,6 +44,9 @@ export function friendlyError(error: unknown): string {
     return 'No se pudo guardar: esa persona no ve esta lista, o la lista ya no está compartida contigo.'
   if (/tasks_title_check/i.test(message)) return 'La tarea necesita un título de hasta 120 caracteres.'
 
+  // Assistant
+  if (/assistant daily limit/i.test(message)) return 'Hoy ya has usado mucho el asistente. Mañana vuelve a estar disponible.'
+
   // An update that matched nothing: someone else deleted it, or took away my access, meanwhile.
   if (/JSON object requested|single JSON object/i.test(message)) return 'Esto ya no existe o ya no puedes cambiarlo. Vuelve atrás para ver cómo está ahora.'
   if (/events_times/i.test(message)) return 'Revisa las horas: un evento con hora necesita inicio y fin distintos.'
