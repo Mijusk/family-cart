@@ -117,3 +117,11 @@ en Vault, así que los avisos solo se quedan en la cola; los tests lo cubren.
   `breathing_reminder`, «Un momento para respirar», a `/respiracion`, en la zona del grupo más
   antiguo de la persona (`Europe/Madrid` sin grupo). Ventana de 15 minutos y `dedupe_key` por día.
 - No sale en «Qué te avisa» de Cuenta: ya es opcional y se quita desde Respiración.
+
+## Aviso de instalar la app
+
+`src/components/InstallBanner.vue` (lógica en `src/lib/install.ts`), arriba de la pantalla con la sesión
+abierta. En Chrome, Edge y Samsung Internet sale con un botón **Instalar** cuando el navegador lanza
+`beforeinstallprompt` (y así no sale además su barra propia). En Safari de iPhone/iPad explica
+Compartir → Añadir a pantalla de inicio. No sale si la app ya está abierta desde el icono, ni en
+otros navegadores. La ✕ lo quita para siempre en ese dispositivo (`localStorage`).
