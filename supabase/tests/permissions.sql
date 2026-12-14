@@ -568,6 +568,33 @@ select tests.as_user('lucia@ejemplo.com');
 select tests.check('streak: a pending request sees nobody''s', not exists (select 1 from stretch_sessions));
 select tests.as_user('daniel@ejemplo.com');
 
+-- ── Habits: private to each person; ticks only today or yesterday ──
+insert into habits (title, emoji, start_day) values ('Leer 15 minutos', '📖', current_date - 3);
+select tests.check('habits: daniel adds one, his own',
+  (select person_id = my_person_id() from habits where title = 'Leer 15 minutos'));
+insert into habit_checks (habit_id, day) select id, current_date from habits where title = 'Leer 15 minutos';
+insert into habit_checks (habit_id, day) select id, current_date - 1 from habits where title = 'Leer 15 minutos';
+select tests.check('habits: and ticks today and yesterday', (select count(*) from habit_checks) = 2);
+select tests.expect_error('habits: not a day long ago',
+  $$insert into habit_checks (habit_id, day) select id, current_date - 10 from habits$$, 'row-level security');
+select tests.expect_error('habits: not for someone else',
+  $$insert into habits (person_id, title, start_day) values ((select id from people where user_id <> auth.uid() and user_id is not null limit 1), 'X', current_date)$$, 'permission denied');
+select tests.expect_error('habits: start day stays', $$update habits set start_day = current_date - 100$$, 'permission denied');
+delete from habit_checks where day = current_date - 1;
+select tests.check('habits: unticks yesterday', (select count(*) from habit_checks) = 1);
+update habits set archived_on = current_date;
+select tests.check('habits: leaves it aside', (select archived_on = current_date from habits));
+select tests.as_user('marta@ejemplo.com');
+select tests.check('habits: marta sees none of daniel''s', not exists (select 1 from habits) and not exists (select 1 from habit_checks));
+update habits set title = 'Hackeado';
+delete from habits;
+select tests.expect_error('habits: nor ticks them',
+  $$insert into habit_checks (habit_id, day) values ((select id from habits limit 1), current_date)$$, 'row-level security|null value');
+select tests.as_user('daniel@ejemplo.com');
+select tests.check('habits: daniel''s stays untouched', (select title from habits) = 'Leer 15 minutos');
+delete from habits;
+select tests.check('habits: deleting one takes its days', not exists (select 1 from habit_checks));
+
 -- ── Assistant: a daily limit of messages per person ──
 select tests.check('assistant: the first message leaves 59', start_assistant_request() = 59);
 select tests.check('assistant: the second leaves 58', start_assistant_request() = 58);

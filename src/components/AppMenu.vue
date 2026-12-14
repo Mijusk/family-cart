@@ -19,6 +19,8 @@ interface MenuLink {
   icon: IconName
   /** Something waiting there (people asking to join the group). */
   badge?: number
+  /** Other paths that light this entry up (the pages inside it). */
+  also?: string[]
 }
 
 /** The calendar's extras, when the group uses the calendar; they used to sit under Hoy/Semana/Mes. */
@@ -40,11 +42,16 @@ const links = computed<MenuLink[]>(() => [
     icon: 'group',
     badge: groupStore.isAdmin ? groupStore.pendingMembers.length : 0,
   },
-  { to: '/respiracion', label: 'Respiración', hint: 'Ejercicios guiados para relajarte, el deporte y el habla', icon: 'wind' },
-  { to: '/estiramientos', label: 'Estiramientos', hint: 'Al despertar, en el trabajo y después de entrenar', icon: 'stretch' },
+  { to: '/habitos', label: 'Hábitos', hint: 'Hábitos y propósitos para cada día, con tu resumen del mes', icon: 'target' },
+  // Respiración and Estiramientos live inside Ejercicios (14-dic).
+  { to: '/ejercicios', label: 'Ejercicios', hint: 'Respiración y estiramientos', icon: 'stretch', also: ['/respiracion', '/estiramientos'] },
   { to: '/avisos', label: 'Avisos', hint: 'Lo último que te ha llegado', icon: 'bell' },
   { to: '/cuenta', label: 'Cuenta', hint: 'Tu nombre, tu color y qué te avisa', icon: 'user' },
 ])
+
+function isActive(link: MenuLink): boolean {
+  return [link.to, ...(link.also ?? [])].some((p) => route.path.startsWith(p))
+}
 
 function close() {
   open.value = false
@@ -105,7 +112,7 @@ onUnmounted(() => document.removeEventListener('keydown', onKey))
           </template>
           <ul class="menu-links">
             <li v-for="link in links" :key="link.to">
-              <RouterLink :to="link.to" class="menu-link" :class="{ active: route.path.startsWith(link.to) }">
+              <RouterLink :to="link.to" class="menu-link" :class="{ active: isActive(link) }">
                 <span class="menu-icon"><AppIcon :name="link.icon" /></span>
                 <span class="menu-text">
                   <span class="menu-label">{{ link.label }}</span>

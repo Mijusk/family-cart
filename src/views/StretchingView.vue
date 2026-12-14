@@ -4,6 +4,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
 import StreakCard from '@/components/StreakCard.vue'
 import StretchFigure from '@/components/StretchFigure.vue'
+import { goBack } from '@/router/back'
 import { ROUTINES, SAFETY, durationText, planLength, planOf, routineById } from '@/lib/stretching'
 import { useStretchingStore } from '@/stores/stretching'
 
@@ -28,6 +29,7 @@ function pick(id: string) {
 <template>
   <div class="page tone-stretch">
     <header class="page-header">
+      <button type="button" class="back-link" @click="goBack('/ejercicios')"><AppIcon name="back" :size="18" /> Ejercicios</button>
       <p class="eyebrow">Estiramientos</p>
       <h1 class="display-title">Estira el cuerpo</h1>
       <p class="muted">Rutinas guiadas, con un dibujo de cada estiramiento y el tiempo que toca.</p>

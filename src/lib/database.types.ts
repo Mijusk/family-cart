@@ -471,6 +471,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"habit_checks": {
+                  Row: {
+                    "created_at": string,"day": string,"habit_id": string
+                  }
+                  Insert: {
+                    "created_at"?: string,"day": string,"habit_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"day"?: string,"habit_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "habit_checks_habit_id_fkey"
+      columns: ["habit_id"]
+isOneToOne: false
+      referencedRelation: "habits"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"habits": {
+                  Row: {
+                    "archived_on": string | null,"created_at": string,"emoji": string,"id": string,"person_id": string,"start_day": string,"target_days": number | null,"title": string
+                  }
+                  Insert: {
+                    "archived_on"?: string | null,"created_at"?: string,"emoji"?: string,"id"?: string,"person_id"?: string,"start_day": string,"target_days"?: number | null,"title": string
+                  }
+                  Update: {
+                    "archived_on"?: string | null,"created_at"?: string,"emoji"?: string,"id"?: string,"person_id"?: string,"start_day"?: string,"target_days"?: number | null,"title"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "habits_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"stretch_sessions": {
                   Row: {
                     "created_at": string,"day": string,"id": string,"person_id": string,"routine": string
