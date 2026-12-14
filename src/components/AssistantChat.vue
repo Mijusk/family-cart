@@ -139,7 +139,7 @@ onUnmounted(() => dictation?.stop())
     <div ref="scroller" class="messages" aria-live="polite">
       <div v-if="!assistant.lines.length" class="empty">
         <p class="hello">Dime qué apunto y lo pongo en tu cuenta.</p>
-        <p class="muted">Escribe, dicta con el micrófono o manda una foto o un PDF (un horario, una circular del cole…). Con fotos y PDF te enseño lo que voy a apuntar antes de hacerlo.</p>
+        <p class="muted">{{ dictationAvailable ? 'Escribe, dicta con el micrófono' : 'Escríbeme' }} o manda una foto o un PDF (un horario, una circular del cole…). Con fotos y PDF te enseño lo que voy a apuntar antes de hacerlo.</p>
         <div class="examples">
           <button v-for="example in EXAMPLES" :key="example" type="button" class="example" @click="draft = example">{{ example }}</button>
         </div>
@@ -417,7 +417,8 @@ onUnmounted(() => dictation?.stop())
 }
 
 .notice {
-  margin: 0;
+  /* Only the vertical margin: the sideways one centres it in the column (.composer > *). */
+  margin-block: 0;
   padding: 0 8px;
   font-size: 0.875rem;
   color: var(--warn);

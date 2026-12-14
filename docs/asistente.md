@@ -19,9 +19,12 @@ la cuenta de quien lo usa, con las mismas herramientas que el conector de IA (`d
    de confirmar que llevan para el conector.
 4. **Entradas:** texto, dictado, foto y PDF.
    - **Dictado:** el del propio móvil (Web Speech API, `src/lib/dictation.ts`), que pasa la voz a texto
-     mientras se habla. Gratis y no se graba nada. Lo tienen Chrome en Android y Safari en iPhone; donde
-     no hay, no sale el micrófono. La API de Claude no acepta audio, así que mandar una nota de voz
-     grabada necesitaría otro servicio de transcripción (de pago): se dejó fuera.
+     mientras se habla. Gratis y no se graba nada. **Solo en móviles y tablets** (14-dic): Chrome en
+     Android y Safari en iPhone lo hacen bien, pero Chrome en el PC falla a menudo (su servicio de voz
+     responde `network`), así que allí no sale el micrófono y se escribe. Una frase cada vez (el modo
+     continuo repite palabras en Android); volver a tocar el micrófono añade a lo que ya hay. La API de
+     Claude no acepta audio, así que notas de voz grabadas o dictado en el PC necesitarían otro servicio
+     de transcripción (Groq u OpenAI, con cuenta aparte): Luis prefirió no añadirlo (14-dic).
    - **Fotos:** se reducen en el móvil a 1568 px de lado (lo que el modelo lee) en JPEG, unos cientos de KB.
    - **PDF:** tal cual, hasta 4 MB.
 5. **Límite:** 60 mensajes por persona en 24 horas (`start_assistant_request`), para que una cuenta no gaste
