@@ -18,7 +18,7 @@ import {
   routineById,
   type Routine,
 } from '@/lib/stretching'
-import { playChime, playDoneChime, unlockChime } from '@/lib/chime'
+import { playChime, unlockChime } from '@/lib/chime'
 import { countsForStreak } from '@/lib/streak'
 import { goBack } from '@/router/back'
 import { useStretchingStore } from '@/stores/stretching'
@@ -104,11 +104,12 @@ const index = computed(() => moment.value?.segment.index ?? firstIndex.value)
 const stretch = computed(() => routine.value?.stretches[index.value])
 const upNext = computed(() => routine.value?.stretches[index.value + 1])
 
-// A new stretch begins (its hold, not the seconds to get into it): the chime.
+// A stretch's time is up (its hold ends and the change to the next begins): one chime. The last
+// one's is in finish().
 watch(
   () => (moment.value ? `${kind.value}:${index.value}` : ''),
   (now, before) => {
-    if (sound.value && state.value === 'running' && kind.value === 'hold' && now !== before) playChime()
+    if (sound.value && state.value === 'running' && before?.startsWith('hold:') && now.startsWith('change:')) playChime()
   },
 )
 
@@ -165,7 +166,8 @@ function pause() {
 
 function finish() {
   cancelAnimationFrame(frame)
-  if (sound.value && state.value === 'running') playDoneChime()
+  // Only when the last stretch's time runs out, not from «Terminar ahora».
+  if (sound.value && state.value === 'running' && !momentAt(plan.value, elapsed.value)) playChime()
   state.value = 'done'
   void letSleep()
   if (!counted.value && routine.value && countsForStreak(followed, total.value)) {
@@ -271,7 +273,7 @@ const counterText = computed(() => {
           </div>
         </div>
         <button type="button" class="choice sound" :aria-pressed="sound" @click="sound = !sound">
-          <AppIcon name="bell" :size="18" /> Sonido suave al cambiar: {{ sound ? 'sí' : 'no' }}
+          <AppIcon name="bell" :size="18" /> Sonido suave al acabar cada uno: {{ sound ? 'sí' : 'no' }}
         </button>
         <p class="muted small">
           {{ routine.stretches.length }} estiramientos, unos {{ durationText(total) }} en total, con unos segundos para

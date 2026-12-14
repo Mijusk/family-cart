@@ -128,3 +128,7 @@ Cómo está hecho:
 - Más rutinas (espalda, antes de dormir).
 - Recordatorio diario (como el de Respiración, con migración).
 - Sonido o vibración al cambiar de estiramiento.
+
+## Sonido
+
+Al acabar el tiempo de cada estiramiento (y del último) suena **un solo toque** suave de cuenco, hecho con Web Audio en el dispositivo (`src/lib/chime.ts`, sin archivos). Elegido por Luis el 14-dic entre diez. No suena al saltar ni con «Terminar ahora». Se apaga en la pantalla de antes de empezar («Sonido suave al acabar cada uno»); se guarda en el dispositivo.

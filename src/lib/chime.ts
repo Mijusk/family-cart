@@ -1,7 +1,7 @@
 // A soft chime made on the device with Web Audio (no sound files), like a small singing bowl: a
 // low round tone with faint inharmonic partials and a second voice a hair off, which gives it a
 // slow shimmer, and a long fade. Quiet. Meant to be heard many times in a row without tiring
-// (Estiramientos, each new stretch). Luis chose it on 14-dic among ten («Cuenco», the more
+// (Estiramientos: one strike when each stretch's time is up). Luis chose it on 14-dic among ten («Cuenco», the more
 // ambient one). Browsers only let sound start after a tap, so `unlockChime()` goes in the tap
 // that starts the session.
 
@@ -60,17 +60,9 @@ function bowl(c: AudioContext, freq: number, delay: number, volume: number) {
   voice(c, freq + 1.5, delay, volume * 0.57, 3, PURE)
 }
 
-/** The change chime: one bowl. */
+/** One strike of the bowl. */
 export function playChime() {
   const c = context()
   if (!c || c.state !== 'running') return
   bowl(c, 330, 0, 0.07)
-}
-
-/** The end: the bowl and then its fifth, just as soft. */
-export function playDoneChime() {
-  const c = context()
-  if (!c || c.state !== 'running') return
-  bowl(c, 330, 0, 0.065)
-  bowl(c, 495, 0.45, 0.05)
 }
