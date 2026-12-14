@@ -12,7 +12,7 @@ import { useToastStore } from '@/stores/toast'
 import type { Task } from '@/types'
 import { friendlyError } from '@/utils/errors'
 
-// "Tareas": the lists of the chosen group. A tab per list plus "Todas"; filter Todas / Mías;
+// "Tareas": the lists of the chosen group. A chip per list plus "Todas"; switches Mías and Por fecha;
 // manual order by dragging, or "Ordenar por fecha" just for the view. Done tasks fold away at the
 // bottom. The view state lives in the URL (?lista=…&mias=1&orden=fecha), so back keeps it.
 
@@ -168,27 +168,30 @@ function move(id: string, beforeId: string | null, afterId: string | null) {
     </div>
 
     <template v-else>
-      <nav class="tabs" aria-label="Listas">
-        <button type="button" class="choice" :aria-pressed="!currentList" @click="setQuery('lista', null)">Todas</button>
-        <button
-          v-for="l in store.groupLists"
-          :key="l.id"
-          type="button"
-          class="choice"
-          :aria-pressed="currentList?.id === l.id"
-          @click="setQuery('lista', l.id)"
-        >
-          {{ l.name }}<span class="muted">{{ listSummary(l.id) }}</span>
+      <!-- One strip for every filter of Tareas: which list (only with more than one), then two
+           switches, Mías and Por fecha. It scrolls sideways when there are many lists. -->
+      <div class="filters">
+        <template v-if="store.groupLists.length > 1">
+          <nav class="filter-group" aria-label="Listas">
+            <button type="button" class="choice" :aria-pressed="!currentList" @click="setQuery('lista', null)">Todas</button>
+            <button
+              v-for="l in store.groupLists"
+              :key="l.id"
+              type="button"
+              class="choice"
+              :aria-pressed="currentList?.id === l.id"
+              @click="setQuery('lista', l.id)"
+            >
+              {{ l.name }}<span class="muted">{{ listSummary(l.id) }}</span>
+            </button>
+          </nav>
+          <span class="divider" aria-hidden="true" />
+        </template>
+        <button type="button" class="choice switch" :aria-pressed="onlyMine" @click="setQuery('mias', onlyMine ? null : '1')">
+          <AppIcon name="user" :size="16" /> Mías
         </button>
-      </nav>
-
-      <div class="toolbar">
-        <div class="segmented" role="group" aria-label="De quién">
-          <button type="button" :aria-pressed="!onlyMine" @click="setQuery('mias', null)">Todas</button>
-          <button type="button" :aria-pressed="onlyMine" @click="setQuery('mias', '1')">Mías</button>
-        </div>
-        <button type="button" class="sort" :aria-pressed="byDate" @click="setQuery('orden', byDate ? null : 'fecha')">
-          <AppIcon name="sort" :size="18" /> Ordenar por fecha
+        <button type="button" class="choice switch" :aria-pressed="byDate" @click="setQuery('orden', byDate ? null : 'fecha')">
+          <AppIcon name="sort" :size="16" /> Por fecha
         </button>
       </div>
 
@@ -207,7 +210,11 @@ function move(id: string, beforeId: string | null, afterId: string | null) {
         </label>
       </form>
 
-      <template v-if="flatByDate">
+      <div v-if="!pendingCount" class="empty">
+        <p class="empty-title">{{ onlyMine ? 'No tienes nada pendiente' : 'Todo hecho' }}</p>
+        <p class="muted">Apunta arriba lo que haya que hacer y aparecerá aquí para quien comparta la lista.</p>
+      </div>
+      <template v-else-if="flatByDate">
         <TaskRows v-if="flatByDate.length" :tasks="flatByDate" show-list @toggle="toggle" />
         <p v-else class="nothing muted">Nada pendiente.</p>
       </template>
@@ -242,62 +249,48 @@ function move(id: string, beforeId: string | null, afterId: string | null) {
   text-align: center;
 }
 
-.tabs {
+.filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 var(--gutter) 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.filters::-webkit-scrollbar {
+  display: none;
+}
+
+.filter-group {
   display: flex;
   gap: 8px;
-  padding: 0 var(--gutter) 8px;
-  overflow-x: auto;
 }
 
 .choice .muted {
   font-weight: 500;
 }
 
-.toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 4px var(--gutter) 8px;
+.divider {
+  flex-shrink: 0;
+  width: 1px;
+  height: 24px;
+  background: var(--line);
 }
 
-.segmented {
-  display: flex;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 999px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-}
-
-.segmented button {
-  min-height: 36px;
-  padding: 0 16px;
-  border-radius: 999px;
-  color: var(--text-2);
-  font-weight: 600;
-}
-
-.segmented button[aria-pressed='true'] {
-  background: var(--primary);
-  color: #fff;
-}
-
-.sort {
-  display: inline-flex;
-  align-items: center;
+/* On/off switches: lighter than the chosen list, so the two kinds of filter read apart. */
+.switch {
   gap: 6px;
-  min-height: 44px;
+  min-height: 36px;
   padding: 0 12px;
-  border-radius: 999px;
   color: var(--text-2);
-  font-weight: 600;
   font-size: 0.9375rem;
 }
 
-.sort[aria-pressed='true'] {
-  background: var(--primary);
-  color: #fff;
+.switch[aria-pressed='true'] {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary-strong);
 }
 
 .add {
@@ -341,6 +334,21 @@ function move(id: string, beforeId: string | null, afterId: string | null) {
 .section-title a {
   color: inherit;
   text-decoration: none;
+}
+
+.empty {
+  margin: 24px var(--gutter);
+  padding: 28px 20px;
+  text-align: center;
+  border: 1.5px dashed var(--line);
+  border-radius: var(--radius);
+}
+
+.empty-title {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin-bottom: 6px;
 }
 
 .nothing {
