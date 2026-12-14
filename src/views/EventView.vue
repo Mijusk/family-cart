@@ -148,7 +148,7 @@ async function remove(scope: 'day' | 'series') {
     <p v-else-if="calendar.status !== 'ready'" class="state muted">Cargando…</p>
     <div v-else-if="!event || !shown" class="state">
       <p class="muted">Este evento ya no existe o no lo puedes ver.</p>
-      <RouterLink :to="{ name: 'calendar' }" class="btn btn-ghost">Ir al calendario</RouterLink>
+      <RouterLink :to="{ name: 'calendar-week' }" class="btn btn-ghost">Ir al calendario</RouterLink>
     </div>
 
     <template v-else>

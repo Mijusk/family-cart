@@ -7,7 +7,7 @@ import { router } from './index'
 const CALENDAR_VIEWS = ['calendar', 'calendar-week', 'calendar-month']
 
 /** The last calendar view shown (Hoy, Semana or Mes, with its day, week, month and filters). */
-export const lastCalendarView = ref<string>('/calendario')
+export const lastCalendarView = ref<string>('/calendario/semana')
 
 /** The tasks view as last left (its list, filter and order). */
 export const lastTasksView = ref<string>('/tareas')

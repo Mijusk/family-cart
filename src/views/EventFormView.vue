@@ -442,7 +442,7 @@ function cancel() {
     <p v-else-if="!ready" class="state muted">Cargando…</p>
     <div v-else-if="notFound" class="state">
       <p class="muted">Este evento ya no existe o no lo puedes ver.</p>
-      <RouterLink :to="{ name: 'calendar' }" class="btn btn-ghost">Ir al calendario</RouterLink>
+      <RouterLink :to="{ name: 'calendar-week' }" class="btn btn-ghost">Ir al calendario</RouterLink>
     </div>
 
     <form v-else class="form" novalidate @submit.prevent="save">
