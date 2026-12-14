@@ -17,6 +17,8 @@ interface MenuLink {
   label: string
   hint: string
   icon: IconName
+  /** Something waiting there (people asking to join the group). */
+  badge?: number
 }
 
 /** The calendar's extras, when the group uses the calendar; they used to sit under Hoy/Semana/Mes. */
@@ -29,12 +31,20 @@ const calendarLinks = computed<MenuLink[]>(() =>
     : [],
 )
 
-const links: MenuLink[] = [
+// Grupo first: it left the tab bar (14-dic) and still holds the requests to join.
+const links = computed<MenuLink[]>(() => [
+  {
+    to: '/grupo',
+    label: 'Grupo',
+    hint: 'Quién está, invitar y qué secciones usáis',
+    icon: 'group',
+    badge: groupStore.isAdmin ? groupStore.pendingMembers.length : 0,
+  },
   { to: '/respiracion', label: 'Respiración', hint: 'Ejercicios guiados para relajarte, el deporte y el habla', icon: 'wind' },
   { to: '/estiramientos', label: 'Estiramientos', hint: 'Al despertar, en el trabajo y después de entrenar', icon: 'stretch' },
   { to: '/avisos', label: 'Avisos', hint: 'Lo último que te ha llegado', icon: 'bell' },
   { to: '/cuenta', label: 'Cuenta', hint: 'Tu nombre, tu color y qué te avisa', icon: 'user' },
-]
+])
 
 function close() {
   open.value = false
@@ -101,6 +111,7 @@ onUnmounted(() => document.removeEventListener('keydown', onKey))
                   <span class="menu-label">{{ link.label }}</span>
                   <span class="menu-hint">{{ link.hint }}</span>
                 </span>
+                <span v-if="link.badge" class="menu-badge" :aria-label="`${link.badge} pendientes`">{{ link.badge }}</span>
               </RouterLink>
             </li>
           </ul>
@@ -220,6 +231,21 @@ onUnmounted(() => document.removeEventListener('keydown', onKey))
 .menu-hint {
   font-size: 0.8125rem;
   color: var(--text-2);
+}
+
+.menu-badge {
+  flex-shrink: 0;
+  min-width: 22px;
+  height: 22px;
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--late);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 22px;
+  text-align: center;
 }
 
 .menu-enter-active,

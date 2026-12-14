@@ -4,7 +4,6 @@ import { RouterLink, useRouter } from 'vue-router'
 import AddItemForm from '@/components/AddItemForm.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import GroupSwitcher from '@/components/GroupSwitcher.vue'
-import ListsTabs from '@/components/ListsTabs.vue'
 import PendingItemRow from '@/components/PendingItemRow.vue'
 import QuantityChip from '@/components/QuantityChip.vue'
 import ShoppingFolderBar from '@/components/ShoppingFolderBar.vue'
@@ -68,17 +67,14 @@ function goShopping() {
   <div class="page">
     <header class="page-header">
       <div class="title-row">
-        <h1 class="page-title">Listas</h1>
+        <h1 class="page-title">Compra</h1>
         <GroupSwitcher variant="pill" />
       </div>
+      <div class="header-row">
+        <p class="muted">{{ countLabel }}</p>
+        <RouterLink :to="{ name: 'history' }" class="header-link"><AppIcon name="history" :size="16" /> Historial</RouterLink>
+      </div>
     </header>
-
-    <ListsTabs />
-
-    <div class="header-row section-row">
-      <p class="muted">{{ countLabel }}</p>
-      <RouterLink :to="{ name: 'history' }" class="header-link"><AppIcon name="history" :size="16" /> Historial</RouterLink>
-    </div>
 
     <ShoppingFolderBar :view="view" @show="folderView.show" />
 

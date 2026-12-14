@@ -3,7 +3,6 @@ import { computed, ref, useTemplateRef, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
 import GroupSwitcher from '@/components/GroupSwitcher.vue'
-import ListsTabs from '@/components/ListsTabs.vue'
 import TaskRows from '@/components/TaskRows.vue'
 import { byDueDate, byPosition, recentlyDone } from '@/lib/tasks'
 import { useGroupStore } from '@/stores/group'
@@ -145,17 +144,14 @@ function move(id: string, beforeId: string | null, afterId: string | null) {
   <div class="page">
     <header class="page-header">
       <div class="title-row">
-        <h1 class="page-title">Listas</h1>
+        <h1 class="page-title">Tareas</h1>
         <GroupSwitcher variant="pill" />
       </div>
+      <div class="header-row">
+        <p class="muted">{{ countLabel }}</p>
+        <RouterLink :to="{ name: 'task-lists' }" class="header-link"><AppIcon name="list" :size="16" /> Mis listas</RouterLink>
+      </div>
     </header>
-
-    <ListsTabs />
-
-    <div class="header-row section-row">
-      <p class="muted">{{ countLabel }}</p>
-      <RouterLink :to="{ name: 'task-lists' }" class="header-link"><AppIcon name="list" :size="16" /> Mis listas</RouterLink>
-    </div>
 
     <p v-if="store.status === 'loading'" class="state muted">Cargando…</p>
     <div v-else-if="store.status === 'error'" class="state">
