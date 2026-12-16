@@ -1,6 +1,6 @@
 import { createRouter, createWebHistory, START_LOCATION, type RouteLocationNormalized, type RouteMeta } from 'vue-router'
 import { useGroupStore } from '@/stores/group'
-import { isIsoDate, today } from '@/utils/days'
+import { isIsoDate, startOfWeek, today } from '@/utils/days'
 import CalendarView from '@/views/CalendarView.vue'
 
 declare module 'vue-router' {
@@ -217,15 +217,14 @@ export const router = createRouter({
   ],
   scrollBehavior: (to, from, saved) => {
     const opening = from === START_LOCATION
-    // Opening or reloading the app starts at the top: the browser keeps the last scroll in the
-    // history entry, and restoring it once the loading screen goes would land mid-page.
-    if (opening) return { top: 0 }
+    // Arriving at Semana, or at another week in it.
+    const newWeek = to.name === 'calendar-week' && (from.name !== 'calendar-week' || to.query.desde !== from.query.desde)
+    // Opening or reloading the app starts at the top (or at today in Semana): the browser keeps the
+    // last scroll in the history entry, and restoring it once the loading screen goes would land mid-page.
+    if (opening) return newWeek ? weekScroll(to, true) : { top: 0 }
     // Back and forward return to where the page was.
     if (saved) return saved
-    // Other seven days: back to the first one if the old ones were scrolled past it.
-    if (to.name === 'calendar-week' && from.name === 'calendar-week' && to.query.desde !== from.query.desde) {
-      return weekScroll(to)
-    }
+    if (newWeek) return weekScroll(to, from.name !== 'calendar-week')
     // Same screen with another day, week or filter in the URL: stay where you are.
     if (to.path === from.path) return false
     return { top: 0 }
@@ -233,13 +232,19 @@ export const router = createRouter({
 })
 
 /**
- * Where Semana scrolls to after the arrows: its first day, only if the list was scrolled past it,
- * so the arrows stay under the finger. The days render once the calendar has loaded, hence the wait.
+ * Where Semana scrolls to. This week: down to today, so the whole week is there but today is what
+ * you see (Luis, 16-dic); on a Monday that is the top. Another week: its Monday, only if the list
+ * was scrolled past it, so the arrows stay under the finger; from another screen, the top.
+ * The days render once the calendar has loaded, hence the wait.
  */
-async function weekScroll(to: RouteLocationNormalized) {
-  const first = isIsoDate(to.query.desde) ? to.query.desde : today()
-  const el = await rendered(`[data-day="${first}"]`)
-  return el && el.getBoundingClientRect().top < 0 ? { el, top: 0 } : false
+async function weekScroll(to: RouteLocationNormalized, arriving: boolean) {
+  const now = today()
+  const monday = startOfWeek(isIsoDate(to.query.desde) ? to.query.desde : now)
+  const toToday = monday === startOfWeek(now) && now !== monday
+  if (arriving && !toToday) return { top: 0 }
+  const el = await rendered(`[data-day="${toToday ? now : monday}"]`)
+  if (!el) return arriving ? { top: 0 } : false
+  return toToday || el.getBoundingClientRect().top < 0 ? { el, top: 0 } : false
 }
 
 /** The element once it is on the page, giving up after a few seconds (slow or failed load). */

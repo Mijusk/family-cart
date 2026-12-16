@@ -9,11 +9,11 @@ import { useSwipe } from '@/composables/swipe'
 import { useCalendarStore } from '@/stores/calendar'
 import { useGroupStore } from '@/stores/group'
 import { folderPaint } from '@/utils/colors'
-import { addDays, isIsoDate, longDay, shortDay, today } from '@/utils/days'
+import { addDays, isIsoDate, longDay, shortDay, startOfWeek, today } from '@/utils/days'
 
-// "Semana": seven days of the chosen group from today (Luis, 14-dic: what is coming, not the days
-// already gone of a Monday-to-Sunday week). ?desde=YYYY-MM-DD starts them on another day; the
-// arrows move seven days. It is where the calendar opens.
+// "Semana": Monday to Sunday of the chosen group, this week unless ?desde=YYYY-MM-DD names a day of
+// another one; the arrows move a week. It is where the calendar opens, scrolled down to today
+// (router's scrollBehavior). Luis, 16-dic: seven days from today mixed two weeks and confused.
 // Filters by person and by folder narrow it down; none selected means everyone and every folder.
 // They sit behind one «Filtros» button (a sheet from below), so they don't fill the screen, and
 // live in the URL (?personas=…&carpetas=…), so coming back from an event keeps them.
@@ -23,16 +23,16 @@ const calendar = useCalendarStore()
 const route = useRoute()
 const router = useRouter()
 
-const weekStart = computed(() => (isIsoDate(route.query.desde) ? route.query.desde : today()))
+const weekStart = computed(() => startOfWeek(isIsoDate(route.query.desde) ? route.query.desde : today()))
 const days = computed(() => Array.from({ length: 7 }, (_, i) => addDays(weekStart.value, i)))
-const isThisWeek = computed(() => weekStart.value === today())
+const isThisWeek = computed(() => weekStart.value === startOfWeek(today()))
 
 const weekLabel = computed(() => `${shortDay(weekStart.value)} – ${shortDay(addDays(weekStart.value, 6))}`)
 
 function moveWeek(n: number) {
   const start = addDays(weekStart.value, n * 7)
   const { desde: _, ...rest } = route.query
-  return router.replace({ query: start === today() ? rest : { ...rest, desde: start } })
+  return router.replace({ query: start === startOfWeek(today()) ? rest : { ...rest, desde: start } })
 }
 
 const swipeArea = ref<HTMLElement | null>(null)
@@ -152,13 +152,13 @@ function ownerName(id: string): string {
 
     <CalendarTabs />
 
-    <nav class="week-nav" aria-label="Cambiar de días">
-      <button type="button" class="icon-btn" aria-label="Siete días antes" @click="slide(-1)"><AppIcon name="prev" /></button>
+    <nav class="week-nav" aria-label="Cambiar de semana">
+      <button type="button" class="icon-btn" aria-label="Semana anterior" @click="slide(-1)"><AppIcon name="prev" /></button>
       <span class="week-label">
-        <strong>{{ isThisWeek ? 'Desde hoy' : weekLabel }}</strong>
+        <strong>{{ isThisWeek ? 'Esta semana' : weekLabel }}</strong>
         <span v-if="isThisWeek" class="muted">{{ weekLabel }}</span>
       </span>
-      <button type="button" class="icon-btn" aria-label="Siete días después" @click="slide(1)"><AppIcon name="next" /></button>
+      <button type="button" class="icon-btn" aria-label="Semana siguiente" @click="slide(1)"><AppIcon name="next" /></button>
     </nav>
 
     <div class="tools">
